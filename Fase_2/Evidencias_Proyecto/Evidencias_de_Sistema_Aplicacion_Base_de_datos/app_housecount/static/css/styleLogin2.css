@@ -335,6 +335,32 @@ body {
     box-shadow: 0 6px 15px rgba(249, 115, 22, 0.4); 
 }
 
+.avatar-circular-preview::after {
+    content: "Subir avatar";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: rgba(30, 41, 59, 0.78);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    padding: 8px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+    z-index: 3; /* Queda sobre el ícono SVG y sobre la foto previsualizada */
+}
+
+.avatar-circular-preview:hover::after {
+    opacity: 1;
+}
+
 .avatar-circular-preview svg {
     width: 45px;
     height: 45px;
@@ -350,4 +376,51 @@ body {
     object-fit: cover;
     border-radius: 50%;
     z-index: 2; 
+}
+
+/* =========================================
+   BOTÓN REVELAR CONTRASEÑA
+========================================= */
+.input-password-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.login-form .input-password-wrapper input {
+    padding-right: 42px; /* Espacio reservado para el ícono del ojo */
+}
+
+.btn-toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+}
+
+.btn-toggle-password:hover,
+.btn-toggle-password:focus {
+    color: #f97316;
+    outline: none;
+}
+
+.btn-toggle-password svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Evita que navegadores como Microsoft Edge muestren un segundo ojo nativo */
+.input-password-wrapper input::-ms-reveal,
+.input-password-wrapper input::-ms-clear {
+    display: none;
 }
