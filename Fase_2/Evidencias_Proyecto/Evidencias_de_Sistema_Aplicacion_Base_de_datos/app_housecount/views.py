@@ -5,10 +5,13 @@ import time
 import re
 import urllib.request
 import urllib.error
-from django.core.files.base import ContentFile
 import random
-from django.shortcuts import render, redirect
+import os
 from urllib.request import urlopen
+from email.mime.image import MIMEImage
+
+from django.core.files.base import ContentFile
+from django.shortcuts import render, redirect
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -21,14 +24,30 @@ from django.core.mail import send_mail, EmailMultiAlternatives, EmailMessage
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.staticfiles import finders
 
 from .models import ModeloCasa, Material, Habitacion, Proyecto3D, CategoriaMaterial, Avatar, CodigoRecuperacion, CasaPrefabricada
 
 
-# --- Vistas de Navegación HTML ---
+# --- Utilidades ---
 
 def comprobacion_admin(user):
     return user.is_staff or user.is_superuser
+
+def adjuntar_logo_correo(correo):
+    ruta_logo = finders.find('imagen-galeria/logo_pagina.png')
+    if not ruta_logo and getattr(settings, 'STATIC_ROOT', None):
+        ruta_logo = os.path.join(settings.STATIC_ROOT, 'imagen-galeria/logo_pagina.png')
+
+    if ruta_logo and os.path.exists(ruta_logo):
+        with open(ruta_logo, 'rb') as f:
+            logo = MIMEImage(f.read())
+            logo.add_header('Content-ID', '<logo_housecount>')
+            logo.add_header('Content-Disposition', 'inline', filename='logo_pagina.png')
+            correo.attach(logo)
+
+
+# --- Vistas de Navegación HTML ---
 
 def inicio(request): 
     casas = CasaPrefabricada.objects.all().order_by('-fecha_creacion')[:6]
@@ -473,6 +492,8 @@ def eliminar_diseno(request):
     return JsonResponse({'estado': 'error', 'mensaje': 'Método no permitido'}, status=405)
 
 
+# --- Recuperación de Contraseña ---
+
 def recuperar_clave_correo(request):
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
@@ -498,8 +519,10 @@ def recuperar_clave_correo(request):
         cuerpo_html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
             <div style="background-color: #f97316; padding: 20px; text-align: center; color: white;">
-                <h2 style="margin: 0; font-size: 24px;">HouseCount Simulator</h2>
-                <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.9;">Recuperación de Contraseña</p>
+                <h2 style="margin: 0; font-size: 24px;">
+                    <img src="cid:logo_housecount" alt="HouseCount Simulator" style="max-height: 60px; width: auto; display: inline-block; vertical-align: middle; background-color: #ffffff; padding: 6px 14px; border-radius: 8px;">
+                </h2>
+                <p style="margin: 10px 0 0 0; font-size: 14px; opacity: 0.95;">Recuperación de Contraseña</p>
             </div>
             <div style="padding: 30px; background-color: #ffffff; color: #333;">
                 <p style="font-size: 16px; margin-top: 0;">Hola <strong>{user.username}</strong>,</p>
@@ -523,14 +546,16 @@ def recuperar_clave_correo(request):
         </div>
         """
 
-        send_mail(
-            asunto,
-            cuerpo_texto,
-            settings.DEFAULT_FROM_EMAIL,
-            [user.email],
-            fail_silently=False,
-            html_message=cuerpo_html
+        correo = EmailMultiAlternatives(
+            subject=asunto,
+            body=cuerpo_texto,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[user.email],
         )
+        correo.attach_alternative(cuerpo_html, "text/html")
+        correo.mixed_subtype = 'related'
+        adjuntar_logo_correo(correo)
+        correo.send(fail_silently=False)
 
         request.session['reset_email'] = user.email
         return redirect('recuperar_clave_codigo')
@@ -614,6 +639,8 @@ def editar_perfil(request):
     return redirect(ruta_anterior)
 
 
+# --- Correos de Contacto e Informes ---
+
 def enviar_contacto(request):
     if request.method == 'POST':
         nombre = request.POST.get('user_name')
@@ -626,7 +653,7 @@ def enviar_contacto(request):
         cuerpo_html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
             <div style="background-color: #f97316; padding: 20px; text-align: center; color: white;">
-                <h2 style="margin: 0; font-size: 24px;">HouseCount Simulator</h2>
+                <img src="cid:logo_housecount" alt="HouseCount Simulator" style="max-height: 60px; width: auto; display: inline-block; vertical-align: middle; background-color: #ffffff; padding: 6px 14px; border-radius: 8px;">
                 <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.9;">Nuevo mensaje de contacto</p>
             </div>
             <div style="padding: 25px; background-color: #ffffff; color: #333;">
@@ -656,8 +683,9 @@ def enviar_contacto(request):
                 to=['housecountsimulator@gmail.com'], 
                 reply_to=[correo_usuario] 
             )
-            
             correo.attach_alternative(cuerpo_html, "text/html")
+            correo.mixed_subtype = 'related'
+            adjuntar_logo_correo(correo)
             correo.send(fail_silently=False)
             
             return JsonResponse({'status': 'success', 'mensaje': '¡Mensaje enviado con éxito! Te contactaremos pronto.'})
@@ -701,7 +729,7 @@ def enviar_informe_correo_view(request):
             cuerpo_html = f"""
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
                 <div style="background-color: #f97316; padding: 20px; text-align: center; color: white;">
-                    <h2 style="margin: 0; font-size: 24px;">HouseCount Simulator</h2>
+                    <img src="cid:logo_housecount" alt="HouseCount Simulator" style="max-height: 60px; width: auto; display: inline-block; vertical-align: middle; background-color: #ffffff; padding: 6px 14px; border-radius: 8px;">
                     <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.9;">Tu Informe Técnico de Construcción</p>
                 </div>
                 <div style="padding: 30px; background-color: #ffffff; color: #333;">
@@ -736,6 +764,7 @@ def enviar_informe_correo_view(request):
                     to=[correo_destino]
                 )
                 correo.attach_alternative(cuerpo_html, "text/html")
+                adjuntar_logo_correo(correo)
                 correo.attach(pdf_file.name, pdf_file.read(), 'application/pdf')
                 correo.send(fail_silently=False)
                 
@@ -747,6 +776,8 @@ def enviar_informe_correo_view(request):
         
     return JsonResponse({'status': 'invalid', 'mensaje': 'Método no permitido.'})
 
+
+# --- API Administración de Materiales ---
 
 @login_required
 @user_passes_test(comprobacion_admin, login_url='/')
