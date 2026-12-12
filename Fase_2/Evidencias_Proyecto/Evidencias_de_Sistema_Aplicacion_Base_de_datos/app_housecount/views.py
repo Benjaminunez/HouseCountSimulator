@@ -475,60 +475,66 @@ def eliminar_diseno(request):
 
 def recuperar_clave_correo(request):
     if request.method == 'POST':
-        email = request.POST.get('email')
-        try:
-            user = User.objects.get(email=email)
-            codigo = str(random.randint(100000, 999999))
-            
-            CodigoRecuperacion.objects.filter(usuario=user).delete()
-            CodigoRecuperacion.objects.create(usuario=user, codigo=codigo)
-            
-            asunto = 'Código de Recuperación - HouseCount Simulator'
-            cuerpo_texto = f'Hola {user.username},\n\nTu código de recuperación es: {codigo}\n\nEste código expirará en 15 minutos.'
+        email = request.POST.get('email', '').strip()
 
-            cuerpo_html = f"""
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                <div style="background-color: #f97316; padding: 20px; text-align: center; color: white;">
-                    <h2 style="margin: 0; font-size: 24px;">HouseCount Simulator</h2>
-                    <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.9;">Recuperación de Contraseña</p>
-                </div>
-                <div style="padding: 30px; background-color: #ffffff; color: #333;">
-                    <p style="font-size: 16px; margin-top: 0;">Hola <strong>{user.username}</strong>,</p>
-                    <p style="font-size: 16px; line-height: 1.5;">Hemos recibido una solicitud para restablecer la contraseña de tu cuenta. Por favor, ingresa el siguiente código en el simulador para continuar:</p>
-                    <div style="text-align: center; margin: 35px 0;">
-                        <span style="display: inline-block; background-color: #fff7ed; border: 2px dashed #f97316; color: #ea580c; font-size: 36px; font-weight: bold; letter-spacing: 8px; padding: 15px 30px; border-radius: 8px;">
-                            {codigo}
-                        </span>
-                    </div>
-                    <p style="text-align: center; font-size: 14px; color: #f97316; font-weight: bold; margin-bottom: 25px;">
-                        ⏳ Este código expirará en 15 minutos.
-                    </p>
-                    <p style="font-size: 14px; color: #64748b; line-height: 1.5; margin-top: 30px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
-                        ⚠️ Si no solicitaste cambiar tu contraseña, puedes ignorar este correo con tranquilidad. Tu cuenta sigue estando protegida.
-                    </p>
-                </div>
-                <div style="background-color: #1e293b; color: #94a3b8; text-align: center; padding: 15px; font-size: 12px;">
-                    © 2026 HouseCount Simulator.<br>
-                    Este es un mensaje de seguridad automático, por favor no respondas a este correo.
-                </div>
-            </div>
-            """
+        if not email:
+            messages.error(request, "Por favor, ingresa un correo electrónico válido.")
+            return render(request, 'recuperacion/solicitar_correo.html')
 
-            send_mail(
-                asunto,
-                cuerpo_texto,
-                settings.DEFAULT_FROM_EMAIL,
-                [email],
-                fail_silently=False,
-                html_message=cuerpo_html
-            )
-            
-            request.session['reset_email'] = email
-            return redirect('recuperar_clave_codigo')
-            
-        except User.DoesNotExist:
+        user = User.objects.filter(email__iexact=email).first()
+
+        if not user:
             messages.error(request, "No encontramos ninguna cuenta con ese correo electrónico.")
-            
+            return render(request, 'recuperacion/solicitar_correo.html')
+
+        codigo = str(random.randint(100000, 999999))
+
+        CodigoRecuperacion.objects.filter(usuario=user).delete()
+        CodigoRecuperacion.objects.create(usuario=user, codigo=codigo)
+
+        asunto = 'Código de Recuperación - HouseCount Simulator'
+        cuerpo_texto = f'Hola {user.username},\n\nTu código de recuperación es: {codigo}\n\nEste código expirará en 15 minutos.'
+
+        cuerpo_html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <div style="background-color: #f97316; padding: 20px; text-align: center; color: white;">
+                <h2 style="margin: 0; font-size: 24px;">HouseCount Simulator</h2>
+                <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.9;">Recuperación de Contraseña</p>
+            </div>
+            <div style="padding: 30px; background-color: #ffffff; color: #333;">
+                <p style="font-size: 16px; margin-top: 0;">Hola <strong>{user.username}</strong>,</p>
+                <p style="font-size: 16px; line-height: 1.5;">Hemos recibido una solicitud para restablecer la contraseña de tu cuenta. Por favor, ingresa el siguiente código en el simulador para continuar:</p>
+                <div style="text-align: center; margin: 35px 0;">
+                    <span style="display: inline-block; background-color: #fff7ed; border: 2px dashed #f97316; color: #ea580c; font-size: 36px; font-weight: bold; letter-spacing: 8px; padding: 15px 30px; border-radius: 8px;">
+                        {codigo}
+                    </span>
+                </div>
+                <p style="text-align: center; font-size: 14px; color: #f97316; font-weight: bold; margin-bottom: 25px;">
+                    ⏳ Este código expirará en 15 minutos.
+                </p>
+                <p style="font-size: 14px; color: #64748b; line-height: 1.5; margin-top: 30px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                    ⚠️ Si no solicitaste cambiar tu contraseña, puedes ignorar este correo con tranquilidad. Tu cuenta sigue estando protegida.
+                </p>
+            </div>
+            <div style="background-color: #1e293b; color: #94a3b8; text-align: center; padding: 15px; font-size: 12px;">
+                © 2026 HouseCount Simulator.<br>
+                Este es un mensaje de seguridad automático, por favor no respondas a este correo.
+            </div>
+        </div>
+        """
+
+        send_mail(
+            asunto,
+            cuerpo_texto,
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+            html_message=cuerpo_html
+        )
+
+        request.session['reset_email'] = user.email
+        return redirect('recuperar_clave_codigo')
+
     return render(request, 'recuperacion/solicitar_correo.html')
 
 def recuperar_clave_codigo(request):

@@ -2144,3 +2144,44 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const btnAcciones = document.getElementById('btn-toggle-acciones-movil');
+    const listaAcciones = document.getElementById('contenedor-acciones-superiores');
+    const panelDerecho = document.querySelector('.panel-superior-derecho');
+    const btnDetalles = document.getElementById('btn-toggle-panel-der');
+
+    if (!btnAcciones || !listaAcciones) return;
+
+    const cerrarAcciones = () => {
+        listaAcciones.classList.remove('abierto');
+        btnAcciones.classList.remove('activo');
+        btnAcciones.textContent = '⚙️ Acciones ▾';
+    };
+
+    btnAcciones.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const abierto = listaAcciones.classList.toggle('abierto');
+        btnAcciones.classList.toggle('activo', abierto);
+        btnAcciones.textContent = abierto ? '⚙️ Acciones ▴' : '⚙️ Acciones ▾';
+
+        // Si se abre Acciones, retrae Detalles para no superponerlos
+        if (abierto && panelDerecho && !panelDerecho.classList.contains('colapsado')) {
+            panelDerecho.classList.add('colapsado');
+            if (btnDetalles) btnDetalles.textContent = '▼ Mostrar Detalles';
+        }
+    });
+
+    // Si se abre Detalles, cierra Acciones
+    if (btnDetalles) {
+        btnDetalles.addEventListener('click', cerrarAcciones);
+    }
+
+    // Cerrar al seleccionar una acción o tocar fuera
+    listaAcciones.addEventListener('click', cerrarAcciones);
+    document.addEventListener('click', (e) => {
+        if (!listaAcciones.contains(e.target) && !btnAcciones.contains(e.target)) {
+            cerrarAcciones();
+        }
+    });
+});

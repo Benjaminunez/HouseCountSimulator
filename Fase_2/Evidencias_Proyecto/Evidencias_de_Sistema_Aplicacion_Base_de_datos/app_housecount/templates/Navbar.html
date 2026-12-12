@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{% static 'css/StyleNavbar.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/StyleUserMenu.css' %}?v=3">
     <script>
         window.esAdminGlobal = {% if user.is_staff or user.is_superuser %}true{% else %}false{% endif %};

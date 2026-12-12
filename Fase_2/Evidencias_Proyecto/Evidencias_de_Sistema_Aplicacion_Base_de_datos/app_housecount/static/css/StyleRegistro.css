@@ -249,3 +249,49 @@ body {
         padding: 25px 20px;
     }
 }
+
+.input-password-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.login-form .input-password-wrapper input {
+    padding-right: 42px;
+}
+
+.login-form .btn-toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 4px;
+    margin: 0;
+    width: auto;
+    cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+}
+
+.login-form .btn-toggle-password:hover,
+.login-form .btn-toggle-password:focus {
+    color: #f97316;
+    outline: none;
+}
+
+.login-form .btn-toggle-password svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.input-password-wrapper input::-ms-reveal,
+.input-password-wrapper input::-ms-clear {
+    display: none;
+}

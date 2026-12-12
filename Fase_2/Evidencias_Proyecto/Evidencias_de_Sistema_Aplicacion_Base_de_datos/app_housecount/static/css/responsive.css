@@ -1,0 +1,1321 @@
+/* =========================================================
+   1. BASE GLOBAL RESPONSIVE
+========================================================= */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+
+/* =========================================================
+   2. COMPONENTE: NAVBAR Y MODALES DE PERFIL (navbar.html)
+========================================================= */
+
+/* --- Tablets y Laptops Pequeñas (hasta 1024px) --- */
+@media (max-width: 1024px) {
+    .navbar {
+        padding: 12px 24px;
+        gap: 12px;
+    }
+
+    .logo-img {
+        height: 58px;
+    }
+
+    .nav-links {
+        gap: 10px;
+    }
+
+    .nav-links a {
+        font-size: 14px;
+        padding: 6px 8px;
+    }
+
+    .btn-login {
+        padding: 8px 18px;
+        font-size: 14px;
+    }
+}
+
+/* --- Móviles Grandes y Tablets Verticales (hasta 768px) --- */
+@media (max-width: 768px) {
+    .navbar {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        row-gap: 10px;
+    }
+
+    /* Fila 1 - Izquierda: Logo */
+    .navbar .logo {
+        order: 1;
+        flex: 0 1 auto;
+    }
+
+    .logo-img {
+        height: 50px;
+    }
+
+    /* Fila 1 - Derecha: Solo avatar circular (sin nombre de usuario) */
+    .navbar .auth-section {
+        order: 2;
+        margin-left: auto;
+        padding: 4px;
+        border-radius: 50%;
+    }
+
+    .navbar .auth-section:has(.btn-login) {
+        padding: 3px;
+        border-radius: 50px;
+    }
+
+    #btn-menu-perfil {
+        padding: 0 !important;
+        gap: 0 !important;
+        border-radius: 50% !important;
+    }
+
+    #nombre_user {
+        display: none !important;
+    }
+
+    #menu-desplegable-perfil::before {
+        right: 16px;
+    }
+
+    #menu-desplegable-perfil {
+        right: 0 !important;
+        left: auto !important;
+        min-width: 210px;
+        max-width: calc(100vw - 32px);
+    }
+
+    /* Fila 2 - Ancho completo: Enlaces de navegación */
+    .navbar nav {
+        order: 3;
+        flex: 0 0 100%;
+        width: 100%;
+        justify-content: center;
+        border-top: 1px solid #f1f5f9;
+        padding-top: 10px;
+    }
+
+    body.tema-oscuro .navbar nav {
+        border-top-color: #4b4a4a;
+    }
+
+    .nav-links {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+    }
+
+    .nav-links a {
+        font-size: 14px;
+        padding: 6px 10px;
+    }
+
+    #btn-modo-oscuro {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+    }
+
+    /* Modales de Perfil */
+    .modal-perfil-contenido.moderno {
+        padding: 30px 22px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .avatar-preview {
+        width: 90px;
+        height: 90px;
+    }
+}
+
+/* --- Teléfonos Estrechos (hasta 480px) --- */
+@media (max-width: 480px) {
+    .navbar {
+        padding: 10px 12px;
+    }
+
+    .logo-img {
+        height: 42px;
+    }
+
+    body.tema-oscuro .logo-img {
+        padding: 0 8px;
+    }
+
+    .btn-login {
+        padding: 7px 14px;
+        font-size: 13px;
+        gap: 6px;
+    }
+
+    .nav-links {
+        gap: 4px 6px;
+    }
+
+    .nav-links a {
+        font-size: 13px;
+        padding: 5px 8px;
+    }
+
+    #btn-modo-oscuro {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+    }
+
+    /* Modales compactos en celular */
+    .modal-perfil-contenido.moderno {
+        width: 94%;
+        padding: 26px 16px;
+    }
+
+    .titulo-modal {
+        font-size: 20px;
+        margin-bottom: 18px;
+    }
+
+    .grupo-input-moderno input[type="text"],
+    .grupo-input-moderno input[type="email"] {
+        font-size: 16px; /* Evita zoom automático en iOS */
+        padding: 10px 12px;
+    }
+
+    .modal-confirmacion-contenido {
+        width: 94%;
+        padding: 20px 18px;
+    }
+
+    .modal-confirmacion-contenido > div:last-child {
+        flex-direction: column-reverse;
+        gap: 8px !important;
+    }
+
+    .btn-cancelar-moderno,
+    .modal-confirmacion-contenido .btn-guardar-moderno {
+        width: 100% !important;
+        text-align: center;
+    }
+}
+
+/* --- Móviles y Tablets en Horizontal (oculta nombre de usuario, excluye escritorio) --- */
+@media (max-width: 1024px) and (orientation: landscape),
+       (hover: none) and (pointer: coarse) and (orientation: landscape) {
+    .navbar .auth-section {
+        padding: 4px !important;
+        border-radius: 50% !important;
+    }
+
+    .navbar .auth-section:has(.btn-login) {
+        padding: 3px !important;
+        border-radius: 50px !important;
+    }
+
+    #btn-menu-perfil {
+        padding: 0 !important;
+        gap: 0 !important;
+        border-radius: 50% !important;
+    }
+
+    #nombre_user {
+        display: none !important;
+    }
+
+    #menu-desplegable-perfil {
+        right: 0 !important;
+        left: auto !important;
+    }
+}
+
+
+/* =========================================================
+   3. VISTA: INICIO (inicio.html)
+========================================================= */
+
+/* --- Tablets y Laptops Pequeñas (hasta 1024px) --- */
+@media (max-width: 1024px) {
+    .seccion-moderna,
+    .galeria-seccion {
+        padding: 80px 32px;
+    }
+
+    .titulo-principal {
+        font-size: 46px;
+    }
+
+    .subtitulo-principal {
+        font-size: 20px;
+        max-width: 600px;
+    }
+
+    .tarjeta-horizontal .tarjeta-cuerpo {
+        padding: 40px 35px;
+    }
+
+    .tarjeta-horizontal .tarjeta-cuerpo h3 {
+        font-size: 28px;
+    }
+}
+
+/* --- Móviles Grandes y Tablets Verticales (hasta 768px) --- */
+@media (max-width: 768px) {
+    /* Hero Carrusel */
+    .hero-carousel {
+        height: 75vh;
+        min-height: 480px;
+    }
+
+    .titulo-principal {
+        font-size: 36px;
+        line-height: 1.15;
+        margin-bottom: 16px;
+    }
+
+    .subtitulo-principal {
+        font-size: 18px;
+        margin-bottom: 28px;
+    }
+
+    .carousel-indicators {
+        bottom: 18px;
+    }
+
+    /* Secciones generales */
+    .seccion-moderna,
+    .galeria-seccion {
+        padding: 60px 20px;
+    }
+
+    .contenedor-centrado {
+        margin-bottom: 40px;
+    }
+
+    .seccion-titulo {
+        font-size: 34px;
+    }
+
+    .seccion-subtitulo {
+        font-size: 18px;
+    }
+
+    /* Lista de Servicios */
+    .lista-servicios {
+        padding: 0;
+        gap: 36px;
+    }
+
+    /* Grilla de Casas Prefabricadas */
+    .prefab-grid {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 20px;
+    }
+
+    .prefab-card-img-wrapper {
+        height: 200px;
+    }
+
+    /* Modal de imagen */
+    .modal-contenido {
+        max-width: 94%;
+        max-height: 80%;
+    }
+
+    .cerrar-modal {
+        top: 16px;
+        right: 20px;
+        font-size: 36px;
+    }
+}
+
+/* --- Teléfonos Estrechos (hasta 480px) --- */
+@media (max-width: 480px) {
+    /* Hero Carrusel */
+    .hero-carousel {
+        height: 72vh;
+        min-height: 440px;
+    }
+
+    .titulo-principal {
+        font-size: 28px;
+    }
+
+    .titulo-principal br {
+        display: none;
+    }
+
+    .subtitulo-principal {
+        font-size: 16px;
+        line-height: 1.45;
+        margin-bottom: 24px;
+    }
+
+    .btn-principal {
+        padding: 12px 24px;
+        font-size: 15px;
+    }
+
+    /* Secciones */
+    .seccion-moderna,
+    .galeria-seccion {
+        padding: 48px 16px;
+    }
+
+    .seccion-titulo {
+        font-size: 28px;
+    }
+
+    .seccion-subtitulo {
+        font-size: 16px;
+    }
+
+    /* Tarjetas de Servicios */
+    .tarjeta-horizontal {
+        border-radius: 18px;
+    }
+
+    .tarjeta-horizontal .tarjeta-imagen {
+        min-height: 200px;
+    }
+
+    .tarjeta-horizontal .tarjeta-cuerpo {
+        padding: 26px 20px;
+    }
+
+    .tarjeta-horizontal .tarjeta-cuerpo h3 {
+        font-size: 22px;
+        margin-bottom: 12px;
+    }
+
+    .tarjeta-horizontal .tarjeta-cuerpo p {
+        font-size: 15px;
+    }
+
+    .tarjeta-accion .btn-principal {
+        width: 100%;
+        max-width: 280px;
+        text-align: center;
+    }
+
+    /* Grilla Prefabricadas a 1 columna */
+    .prefab-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .prefab-card-body {
+        padding: 18px;
+    }
+
+    .prefab-title {
+        font-size: 1.2rem;
+    }
+
+    .prefab-footer {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .prefab-price {
+        font-size: 1.15rem;
+    }
+
+    /* Formulario de Contacto */
+    .contenedor-formulario {
+        padding: 24px 16px;
+        border-radius: 16px;
+    }
+
+    .grupo-input input,
+    .grupo-input textarea {
+        padding: 14px 16px;
+        font-size: 16px; /* Evita auto-zoom en iOS */
+    }
+
+    .btn-enviar-full {
+        padding: 15px;
+        font-size: 16px;
+    }
+}
+
+
+/* =========================================================
+   4. VISTA: SIMULADOR 3D (casas_modelo_1.html)
+========================================================= */
+
+/* Ocultar botón de acciones móvil en escritorio */
+#btn-toggle-acciones-movil {
+    display: none;
+}
+
+/* --- 4.1 Móvil en Vertical (hasta 768px) --- */
+@media (max-width: 768px) {
+    /* Bloquea scroll solo cuando existe el lienzo 3D */
+    body:has(#constructor-3d) {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .seccion-3d {
+        flex: 1;
+        height: auto;
+        min-height: 0;
+    }
+
+    /* Bloque Superior Izquierdo: Costo Total */
+    .presupuesto-total {
+        top: 8px;
+        left: 8px;
+        right: auto;
+        width: calc(48% - 12px);
+        max-width: 185px;
+        padding: 7px 8px;
+        border-radius: 12px;
+        font-size: 10.5px;
+        line-height: 1.25;
+        gap: 2px;
+        z-index: 120;
+        box-sizing: border-box;
+    }
+
+    #total-3d {
+        font-size: 14.5px;
+        white-space: nowrap;
+    }
+
+    .presupuesto-total > div {
+        width: 100%;
+        margin-top: 1px !important;
+        font-size: 10px !important;
+    }
+
+    #display-nombre-proyecto {
+        display: block;
+        width: 100%;
+        font-size: 10px;
+        text-align: center;
+        padding-right: 0;
+        margin-top: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Bloque Superior Derecho: Botones apilados en columna */
+    .panel-superior-derecho {
+        top: 8px;
+        right: 8px;
+        left: auto;
+        width: calc(52% - 12px);
+        max-width: 195px;
+        padding: 6px;
+        border-radius: 12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+        overflow: visible !important;
+        z-index: 150;
+        box-sizing: border-box;
+    }
+
+    .panel-superior-derecho.colapsado {
+        max-height: none !important;
+        padding-bottom: 6px;
+    }
+
+    #btn-toggle-acciones-movil,
+    #btn-toggle-panel-der {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin: 0;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        color: #334155;
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+
+    #btn-toggle-acciones-movil.activo {
+        background-color: #e67e22;
+        border-color: #e67e22;
+        color: #ffffff;
+    }
+
+    body.tema-oscuro #btn-toggle-acciones-movil,
+    body.tema-oscuro #btn-toggle-panel-der {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    body.tema-oscuro #btn-toggle-acciones-movil.activo {
+        background-color: #e67e22;
+        border-color: #e67e22;
+        color: #ffffff;
+    }
+
+    /* Menú Secundario 1: Desplegable de Herramientas */
+    #contenedor-acciones-superiores {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        width: 210px;
+        max-width: calc(100vw - 16px);
+        background: rgba(255, 255, 255, 0.98);
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        z-index: 200;
+    }
+
+    #contenedor-acciones-superiores.abierto {
+        display: flex;
+        animation: aparecerTab 0.2s ease-out;
+    }
+
+    body.tema-oscuro #contenedor-acciones-superiores {
+        background: rgba(30, 41, 59, 0.98);
+        border-color: #334155;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    #btn-borrar-todo,
+    #btn-guardar-modelo,
+    #btn-guardar-copia,
+    #btn-generar-informe,
+    #btn-mis-modelos {
+        width: 100%;
+        height: auto;
+        border-radius: 8px;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 8px 12px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    #btn-borrar-todo::after,
+    #btn-guardar-modelo::after,
+    #btn-guardar-copia::after,
+    #btn-generar-informe::after,
+    #btn-mis-modelos::after {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        background: transparent;
+        color: #1e293b;
+        padding: 0;
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    body.tema-oscuro #btn-borrar-todo::after,
+    body.tema-oscuro #btn-guardar-modelo::after,
+    body.tema-oscuro #btn-guardar-copia::after,
+    body.tema-oscuro #btn-generar-informe::after,
+    body.tema-oscuro #btn-mis-modelos::after {
+        color: #f1f5f9;
+    }
+
+    #btn-borrar-todo::before,
+    #btn-guardar-modelo::before,
+    #btn-guardar-copia::before,
+    #btn-generar-informe::before,
+    #btn-mis-modelos::before {
+        display: none;
+    }
+
+    .mensaje-registro-invitado {
+        margin-left: 0;
+        max-width: 100%;
+        padding: 8px;
+    }
+
+    /* Menú Secundario 2: Panel flotante de Dimensiones y Detalle */
+    #contenido-panel-derecho {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        width: 265px;
+        max-width: calc(100vw - 16px);
+        max-height: 48dvh;
+        overflow-y: auto;
+        background: rgba(255, 255, 255, 0.98);
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 10px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+        z-index: 200;
+    }
+
+    body.tema-oscuro #contenido-panel-derecho {
+        background: rgba(30, 41, 59, 0.98);
+        border-color: #334155;
+    }
+
+    /* Botón de Tutorial (?) debajo de Costo Total */
+    .panel-instrucciones {
+        top: 86px;
+        left: 8px;
+        transform: none;
+        padding: 0;
+        background: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        opacity: 1;
+        z-index: 110;
+    }
+
+    .panel-instrucciones p {
+        display: none;
+    }
+
+    #btn-repetir-tutorial {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+    }
+
+    /* Catálogo Inferior */
+    #zona-menu-inferior {
+        bottom: 8px;
+        width: 96vw;
+        max-width: 96vw;
+    }
+
+    .tabs-categorias {
+        width: 100%;
+        gap: 3px;
+        touch-action: pan-x;
+    }
+
+    .tab-categoria {
+        padding: 5px 10px;
+        font-size: 11px;
+        border-radius: 9px 9px 0 0;
+    }
+
+    .tab-categoria.activa {
+        padding-bottom: 8px;
+    }
+
+    .panel-inferior-centro {
+        padding: 6px 8px;
+        gap: 8px;
+        border-radius: 12px;
+        border-top-left-radius: 0;
+        touch-action: pan-x;
+    }
+
+    #lista-materiales,
+    #lista-habitaciones {
+        gap: 8px;
+        touch-action: pan-x;
+    }
+
+    .btn-mat-3d,
+    .btn-hab-3d {
+        width: 58px;
+        height: 58px;
+        margin: 2px;
+        border-radius: 10px;
+    }
+
+    .btn-mat-3d:hover,
+    .btn-hab-3d:hover {
+        transform: none;
+    }
+
+    /* Modales (Mis Diseños e Informe PDF) */
+    .modal-contenido {
+        width: 94%;
+        margin: 5dvh auto;
+        padding: 16px;
+        max-height: 88dvh;
+    }
+
+    .grid-disenos {
+        grid-auto-flow: row;
+        grid-template-columns: 1fr;
+        overflow-x: hidden;
+        overflow-y: auto;
+        gap: 14px;
+    }
+
+    .modal-informe-overlay {
+        padding: 12px;
+    }
+
+    .modal-informe-contenido {
+        margin-top: 0;
+        max-height: 90dvh;
+        overflow-y: auto;
+    }
+
+    .resumen-modal-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .resumen-valor {
+        font-size: 15px;
+    }
+}
+
+/* --- 4.2 Móvil y Tablet en Horizontal (landscape) --- */
+@media (max-width: 1024px) and (orientation: landscape) {
+    /* Bloquea scroll solo cuando existe el lienzo 3D */
+    body:has(#constructor-3d) {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .seccion-3d {
+        flex: 1;
+        height: auto;
+        min-height: 0;
+    }
+
+    /* En celulares acostados, compactar navbar en 1 sola fila delgada */
+    @media (max-height: 550px) {
+        .navbar {
+            flex-wrap: nowrap !important;
+            padding: 4px 12px !important;
+            gap: 8px !important;
+        }
+
+        .navbar .logo {
+            order: 1 !important;
+            flex: 0 0 auto !important;
+        }
+
+        .navbar .logo-img {
+            height: 32px !important;
+        }
+
+        .navbar nav {
+            order: 2 !important;
+            flex: 1 1 auto !important;
+            width: auto !important;
+            border-top: none !important;
+            padding-top: 0 !important;
+            justify-content: center !important;
+        }
+
+        .navbar .nav-links {
+            flex-wrap: nowrap !important;
+            gap: 4px !important;
+        }
+
+        .navbar .nav-links a {
+            font-size: 12px !important;
+            padding: 4px 7px !important;
+        }
+
+        .navbar .auth-section {
+            order: 3 !important;
+            margin-left: 0 !important;
+            padding: 3px !important;
+        }
+
+        .navbar #btn-modo-oscuro {
+            width: 28px !important;
+            height: 28px !important;
+            font-size: 13px !important;
+        }
+    }
+
+    /* Presupuesto Total (esquina superior derecha) */
+    .presupuesto-total {
+        top: 8px;
+        right: 8px;
+        left: auto;
+        width: auto;
+        max-width: none;
+        padding: 6px 12px;
+        font-size: 0.78rem;
+        gap: 2px;
+        border-radius: 10px;
+    }
+
+    #total-3d {
+        font-size: 1.05rem;
+    }
+
+    #display-nombre-proyecto {
+        font-size: 10.5px;
+        margin-top: 1px;
+        padding-right: 0;
+    }
+
+    /* Panel Izquierdo Compacto (no choca con el catálogo inferior al abrirse) */
+    .panel-superior-derecho {
+        top: 8px;
+        left: 8px;
+        right: auto;
+        width: 205px;
+        max-width: 205px;
+        max-height: calc(100% - 98px);
+        padding: 6px 8px;
+        border-radius: 10px;
+        box-sizing: border-box;
+    }
+
+    .panel-superior-derecho.colapsado {
+        max-height: 60px;
+        padding-bottom: 6px;
+    }
+
+    #contenedor-acciones-superiores {
+        gap: 5px;
+        flex-shrink: 0;
+    }
+
+    #btn-borrar-todo,
+    #btn-guardar-modelo,
+    #btn-guardar-copia,
+    #btn-generar-informe,
+    #btn-mis-modelos {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+    }
+
+    /* Ocultar tooltips hover en pantallas táctiles */
+    #btn-borrar-todo::after, #btn-borrar-todo::before,
+    #btn-guardar-modelo::after, #btn-guardar-modelo::before,
+    #btn-guardar-copia::after, #btn-guardar-copia::before,
+    #btn-generar-informe::after, #btn-generar-informe::before,
+    #btn-mis-modelos::after, #btn-mis-modelos::before {
+        display: none;
+    }
+
+    #btn-toggle-panel-der {
+        font-size: 9.5px;
+        padding: 4px 0 1px 0;
+        margin-top: 5px;
+        margin-bottom: 3px;
+        flex-shrink: 0;
+    }
+
+    #contenido-panel-derecho {
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+
+    .navegacion-tabs-derecho {
+        padding: 3px;
+        gap: 4px;
+        margin: 2px 0 6px 0;
+        border-radius: 8px;
+    }
+
+    .btn-tab {
+        padding: 5px 6px;
+        font-size: 11px;
+        border-radius: 6px;
+    }
+
+    /* Tarjetas internas de Dimensiones compactas */
+    #tab-dimensiones {
+        padding: 6px;
+        border-radius: 8px;
+    }
+
+    #tab-dimensiones .titulo-desglose {
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+
+    #tab-dimensiones hr {
+        margin-bottom: 8px !important;
+    }
+
+    #contenedor-resultados-dimensiones p {
+        padding: 6px 8px;
+        margin-bottom: 6px !important;
+        font-size: 0.78rem;
+        border-radius: 8px;
+    }
+
+    #contenedor-resultados-dimensiones p strong {
+        font-size: 0.65rem;
+        margin-bottom: 2px;
+    }
+
+    #val-perimetro,
+    #val-area {
+        font-size: 1.05rem;
+    }
+
+    /* Lista de Materiales compacta */
+    #lista-objetos-ui {
+        max-height: 95px;
+    }
+
+    .item-lista-objeto {
+        padding: 5px 4px;
+    }
+
+    .nombre-item {
+        font-size: 11.5px;
+        max-width: 95px;
+    }
+
+    .subtotal-item {
+        font-size: 11.5px;
+    }
+
+    /* Botón de Tutorial (?) */
+    .panel-instrucciones {
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 3px;
+    }
+
+    .panel-instrucciones p {
+        display: none;
+    }
+
+    #btn-repetir-tutorial {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+    }
+
+    /* Catálogo Inferior más delgado */
+    #zona-menu-inferior {
+        bottom: 6px;
+    }
+
+    .tab-categoria {
+        padding: 4px 10px;
+        font-size: 11px;
+        border-radius: 8px 8px 0 0;
+    }
+
+    .tab-categoria.activa {
+        padding-bottom: 7px;
+    }
+
+    .panel-inferior-centro {
+        padding: 5px 8px;
+        gap: 8px;
+        border-radius: 10px;
+        border-top-left-radius: 0;
+    }
+
+    .btn-mat-3d,
+    .btn-hab-3d {
+        width: 50px;
+        height: 50px;
+        margin: 1px;
+        border-radius: 8px;
+    }
+
+    .grid-disenos {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(210px, 1fr);
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+}
+
+
+/* =========================================================
+   5. VISTA: CASAS RÁPIDAS Y MERCADO (casas_rapidas.html)
+========================================================= */
+
+/* --- Tablets y Laptops Pequeñas (hasta 1024px) --- */
+@media (max-width: 1024px) {
+    .seccion-modelos {
+        padding: 64px 28px;
+    }
+
+    .encabezado-modelos {
+        margin-bottom: 36px;
+    }
+
+    .encabezado-modelos h2 {
+        font-size: 32px;
+    }
+
+    .catalogo-container {
+        gap: 1.75rem !important;
+    }
+
+    .sidebar-filtros {
+        width: 245px;
+        padding: 1.25rem;
+    }
+
+    .grid-modelos {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+/* --- Móviles Grandes y Tablets Verticales (hasta 768px) --- */
+@media (max-width: 768px) {
+    .seccion-modelos {
+        padding: 48px 20px;
+    }
+
+    .encabezado-modelos {
+        margin-bottom: 28px;
+    }
+
+    .encabezado-modelos h2 {
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .encabezado-modelos p {
+        font-size: 16px;
+    }
+
+    /* Apila el panel de filtros encima de los resultados */
+    .catalogo-container {
+        flex-direction: column !important;
+        gap: 1.25rem !important;
+    }
+
+    .sidebar-filtros {
+        width: 100%;
+        padding: 1.15rem;
+        box-sizing: border-box;
+    }
+
+    .sidebar-input-text {
+        font-size: 16px; /* Evita auto-zoom en Safari/iOS */
+        padding: 0.65rem 0.75rem;
+    }
+
+    /* Botones Aplicar y Limpiar lado a lado */
+    .sidebar-filtros form > div:last-child {
+        flex-direction: row !important;
+        gap: 0.75rem !important;
+    }
+
+    .sidebar-filtros form > div:last-child .btn-modelo,
+    .sidebar-filtros form > div:last-child .sidebar-btn-limpiar {
+        flex: 1;
+        width: auto !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.65rem 0.75rem;
+    }
+
+    .catalogo-contenido {
+        width: 100%;
+    }
+
+    .filtro-cabecera {
+        margin-bottom: 1.25rem !important;
+        padding-bottom: 0.75rem !important;
+        gap: 10px;
+    }
+
+    .grid-modelos {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.25rem;
+    }
+
+    .tarjeta-modelo:hover {
+        transform: none;
+    }
+
+    .imagen-modelo {
+        height: 195px;
+    }
+
+    .info-modelo {
+        padding: 20px;
+    }
+
+    .info-modelo h3 {
+        font-size: 20px;
+    }
+
+    .precio-modelo {
+        font-size: 16px;
+        margin-bottom: 14px;
+        padding-top: 12px;
+    }
+
+    .precio-modelo strong {
+        font-size: 19px;
+    }
+}
+
+/* --- Teléfonos Estrechos (hasta 480px) --- */
+@media (max-width: 480px) {
+    .seccion-modelos {
+        padding: 40px 16px;
+    }
+
+    .encabezado-modelos h2 {
+        font-size: 24px;
+    }
+
+    .encabezado-modelos p {
+        font-size: 15px;
+    }
+
+    .filtro-cabecera {
+        flex-direction: column;
+        align-items: stretch !important;
+        text-align: center;
+    }
+
+    .btn-toggle-lateral {
+        width: 100%;
+        justify-content: center;
+        padding: 0.65rem 1rem;
+    }
+
+    .grid-modelos {
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
+    }
+
+    .imagen-modelo {
+        height: 185px;
+    }
+
+    .info-modelo {
+        padding: 16px;
+    }
+
+    .info-modelo h3 {
+        font-size: 18px;
+        height: auto !important;
+        max-height: 3.1em;
+    }
+
+    .caracteristicas-modelo {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        font-size: 13px;
+    }
+
+    .btn-modelo {
+        padding: 11px 12px;
+        font-size: 0.9rem;
+    }
+}
+
+
+/* =========================================================
+   6. COMPONENTE: FOOTER (footer.html)
+========================================================= */
+
+/* --- Tablets y Laptops Pequeñas (hasta 1024px) --- */
+@media (max-width: 1024px) {
+    .footer-limpio {
+        padding-top: 40px;
+    }
+
+    .footer-contenedor-limpio {
+        grid-template-columns: 1.6fr 1fr 1fr;
+        gap: 28px;
+        padding: 0 24px 48px 24px;
+    }
+}
+
+/* --- Móviles Grandes y Tablets Verticales (hasta 768px) --- */
+@media (max-width: 768px) {
+    .footer-contenedor-limpio {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 32px 24px;
+        padding: 0 24px 40px 24px;
+    }
+
+    .footer-contenedor-limpio .footer-columna:first-child {
+        grid-column: 1 / -1;
+        padding-bottom: 24px;
+        border-bottom: 1px solid #262626;
+    }
+
+    .footer-titulo-pequeno {
+        margin-bottom: 16px;
+    }
+}
+
+/* --- Teléfonos Estrechos (hasta 480px) --- */
+@media (max-width: 480px) {
+    .footer-limpio {
+        padding-top: 36px;
+    }
+
+    .footer-contenedor-limpio {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 0 16px 36px 16px;
+        text-align: center;
+    }
+
+    .footer-contenedor-limpio .footer-columna:first-child {
+        grid-column: auto;
+        padding-bottom: 24px;
+    }
+
+    .footer-logo {
+        margin-bottom: 20px;
+    }
+
+    .footer-logo img {
+        max-width: 155px;
+        padding: 8px 12px;
+    }
+
+    .lista-info li {
+        justify-content: center;
+        font-size: 13.5px;
+        overflow-wrap: anywhere;
+    }
+
+    .lista-enlaces li {
+        margin-bottom: 10px;
+    }
+
+    .iconos-sociales {
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .iconos-sociales a {
+        width: 40px;
+        height: 40px;
+        background-color: #1f1f23;
+    }
+
+    .footer-inferior {
+        padding: 16px;
+    }
+}

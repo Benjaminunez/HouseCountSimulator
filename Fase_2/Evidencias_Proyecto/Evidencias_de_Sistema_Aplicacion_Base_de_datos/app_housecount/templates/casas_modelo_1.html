@@ -10,6 +10,7 @@
     <link rel="icon" type="image/png" href="media/iconosPestana/construccion.ico">    
     <link rel="stylesheet" href="{% static 'css/Style5.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/StyleTutorial.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}?v=3">
     <script src="{% static 'js/script_casas1.js' %}" defer></script>
     <script src="{% static 'js/guardado_db.js'%}"></script>
     <link rel="icon" type="image/png" href="/media/iconosPestana/construccion.ico">
@@ -51,6 +52,8 @@
         
         <!-- Widget Superior Derecho: Herramientas y Pestañas -->
         <div class="panel-superior-derecho">
+
+            <button type="button" id="btn-toggle-acciones-movil">⚙️▾</button> <!-- boton para moviles o pantallas pequeñas -->
 
             <div id="contenedor-acciones-superiores">             
                 <button id="btn-borrar-todo" class="btn-peligro" onclick="limpiarEscenaCompleta(scene, objetosInteractuables)"> 
@@ -198,6 +201,17 @@
         localStorage.removeItem('proyecto_hc_nombre');
         localStorage.removeItem('proyecto_hc_descripcion');
         localStorage.removeItem('diseno_temporal_cargado'); 
+    }
+    async function activarHorizontal3D() {
+        try {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                await document.documentElement.requestFullscreen();
+            }
+            if (screen.orientation && screen.orientation.lock) {
+                await screen.orientation.lock('landscape');
+            }
+        } catch (e) {
+        }
     }
 </script>
 
