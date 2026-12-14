@@ -242,6 +242,614 @@ document.addEventListener('DOMContentLoaded', () => {
     const grupoCotas = new THREE.Group();
     scene.add(grupoCotas);
 
+    // --- SISTEMA DE TECHO (TECLA T) Y SELECTOR DE PISOS (TECLAS 0, 1, 2...) ---
+    const grupoTecho = new THREE.Group();
+    scene.add(grupoTecho);
+
+    let techoActivo = false;
+    let pisoActivo = 0; // 0 = Todos los pisos, 1 = Piso 1, 2 = Piso 2, ...
+    let totalPisosDetectados = 1;
+
+   // Inyecta los estilos CSS del selector de pisos (escritorio + desplegable compacto móvil)
+    if (!document.getElementById('estilo-selector-pisos')) {
+        const stylePisos = document.createElement('style');
+        stylePisos.id = 'estilo-selector-pisos';
+        stylePisos.innerHTML = `
+            #selector-pisos-3d {
+                position: absolute;
+                right: 16px;
+                top: 50%;
+                transform: translateY(-50%);
+                display: none;
+                flex-direction: column;
+                align-items: flex-end;
+                z-index: 115;
+                user-select: none;
+            }
+            .btn-toggle-pisos-movil {
+                display: none;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                height: 34px;
+                padding: 0 11px;
+                border-radius: 10px;
+                border: 1px solid rgba(148, 163, 184, 0.45);
+                background: rgba(255, 255, 255, 0.92);
+                color: #1e293b;
+                font-size: 11.5px;
+                font-weight: 700;
+                cursor: pointer;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+                white-space: nowrap;
+            }
+            body.tema-oscuro .btn-toggle-pisos-movil {
+                background: rgba(30, 41, 59, 0.92);
+                border-color: rgba(148, 163, 184, 0.25);
+                color: #f1f5f9;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            }
+            .btn-toggle-pisos-movil.filtro-activo,
+            #selector-pisos-3d.abierto .btn-toggle-pisos-movil {
+                background: #e67e22;
+                border-color: #d35400;
+                color: #ffffff;
+            }
+            .lista-botones-pisos {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 6px;
+                border-radius: 14px;
+                background: rgba(255, 255, 255, 0.92);
+                border: 1px solid rgba(148, 163, 184, 0.45);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+            }
+            body.tema-oscuro .lista-botones-pisos {
+                background: rgba(30, 41, 59, 0.92);
+                border-color: rgba(148, 163, 184, 0.25);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            }
+            .titulo-selector-pisos {
+                font-size: 10px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                color: #64748b;
+                margin-bottom: 2px;
+            }
+            body.tema-oscuro .titulo-selector-pisos {
+                color: #94a3b8;
+            }
+            .btn-piso-3d {
+                min-width: 44px;
+                height: 30px;
+                padding: 0 8px;
+                border-radius: 8px;
+                border: 1px solid transparent;
+                background: rgba(226, 232, 240, 0.75);
+                color: #1e293b;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: all 0.18s ease;
+            }
+            .btn-piso-3d:hover {
+                background: rgba(230, 126, 34, 0.2);
+                border-color: #e67e22;
+            }
+            body.tema-oscuro .btn-piso-3d {
+                background: rgba(51, 65, 85, 0.85);
+                color: #e2e8f0;
+            }
+            .btn-piso-3d.activo,
+            body.tema-oscuro .btn-piso-3d.activo {
+                background: #e67e22;
+                color: #ffffff;
+                border-color: #d35400;
+                box-shadow: 0 2px 8px rgba(230, 126, 34, 0.45);
+            }
+            #aviso-vista-3d {
+                position: absolute;
+                top: 16px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(44, 62, 80, 0.92);
+                color: #ffffff;
+                padding: 7px 16px;
+                border-radius: 18px;
+                font-size: 12px;
+                font-weight: bold;
+                pointer-events: none;
+                z-index: 260;
+                opacity: 0;
+                transition: opacity 0.25s ease;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+                white-space: nowrap;
+            }
+
+            /* --- PANTALLAS PEQUEÑAS: Móvil vertical, horizontal y tablets bajas --- */
+            @media (max-width: 768px), (max-width: 1024px) and (orientation: landscape), (max-height: 550px) {
+                #selector-pisos-3d {
+                    top: 98px;
+                    right: 8px;
+                    transform: none;
+                }
+                #selector-pisos-3d.abierto {
+                    z-index: 240;
+                }
+                .btn-toggle-pisos-movil {
+                    display: inline-flex;
+                }
+                .lista-botones-pisos {
+                    display: none;
+                    margin-top: 6px;
+                    padding: 6px;
+                    gap: 5px;
+                    border-radius: 12px;
+                    max-height: 36dvh;
+                    overflow-y: auto;
+                    -webkit-overflow-scrolling: touch;
+                }
+                #selector-pisos-3d.abierto .lista-botones-pisos {
+                    display: flex;
+                }
+                .titulo-selector-pisos {
+                    display: none;
+                }
+                .btn-piso-3d {
+                    min-width: 62px;
+                    height: 28px;
+                    font-size: 11.5px;
+                }
+                #aviso-vista-3d {
+                    top: 100px;
+                    font-size: 11px;
+                    padding: 5px 12px;
+                }
+            }
+
+            /* Ajuste fino en orientación horizontal (debajo de Costo Total) */
+            @media (max-width: 1024px) and (orientation: landscape) {
+                #selector-pisos-3d {
+                    top: 98px;
+                    right: 10px;
+                }
+            }
+        `;
+        document.head.appendChild(stylePisos);
+    }
+
+    // Inserta el selector y el aviso dentro de .seccion-3d para respetar el navbar y los paneles
+    const contenedorSeccion3D = container.closest('.seccion-3d') || container.parentElement || document.body;
+
+    let selectorPisosUI = document.getElementById('selector-pisos-3d');
+    if (!selectorPisosUI) {
+        selectorPisosUI = document.createElement('div');
+        selectorPisosUI.id = 'selector-pisos-3d';
+        contenedorSeccion3D.appendChild(selectorPisosUI);
+    }
+
+    // Cierra el desplegable móvil de capas al tocar fuera o abrir otros paneles
+    const cerrarMenuPisosMovil = () => {
+        if (!selectorPisosUI) return;
+        selectorPisosUI.classList.remove('abierto');
+        const btnToggle = selectorPisosUI.querySelector('.btn-toggle-pisos-movil');
+        if (btnToggle) {
+            const etiqueta = pisoActivo === 0 ? 'Capas' : `Piso ${pisoActivo}`;
+            btnToggle.textContent = `🏢 ${etiqueta} ▾`;
+        }
+    };
+
+    const mediaPantallaPequena = window.matchMedia('(max-width: 768px), (max-width: 1024px) and (orientation: landscape), (max-height: 550px)');
+
+    function posicionarSelectorPisos() {                                        // Ubica el menú de capas 8px debajo del panel superior derecho
+        if (!selectorPisosUI || !contenedorSeccion3D) return;
+
+        if (!mediaPantallaPequena.matches) {                                    // En escritorio mantiene el centrado vertical de CSS
+            selectorPisosUI.style.top = '';
+            return;
+        }
+
+        const rectSeccion = contenedorSeccion3D.getBoundingClientRect();
+        const mitadX = rectSeccion.left + (rectSeccion.width * 0.45);
+        let fondoSuperiorDerecho = 0;
+
+        // Detecta el panel que ocupa la esquina superior derecha (.panel-superior-derecho en vertical o .presupuesto-total en horizontal)
+        document.querySelectorAll('.panel-superior-derecho, .presupuesto-total').forEach((panel) => {
+            const rect = panel.getBoundingClientRect();
+            const bordeInferior = rect.bottom - rectSeccion.top;
+            if (rect.width > 0 && rect.height > 0 && rect.right > mitadX && bordeInferior < rectSeccion.height * 0.45) {
+                if (bordeInferior > fondoSuperiorDerecho) {
+                    fondoSuperiorDerecho = bordeInferior;
+                }
+            }
+        });
+
+        if (fondoSuperiorDerecho > 0) {
+            selectorPisosUI.style.top = `${Math.ceil(fondoSuperiorDerecho) + 8}px`; // Deja 8px libres entre paneles
+        }
+    }
+
+    window.addEventListener('resize', posicionarSelectorPisos);
+    window.addEventListener('orientationchange', () => setTimeout(posicionarSelectorPisos, 150));
+
+    document.addEventListener('click', (e) => {
+        if (selectorPisosUI && !selectorPisosUI.contains(e.target)) {
+            cerrarMenuPisosMovil();
+        }
+    });
+
+    const btnAccionesMovilRef = document.getElementById('btn-toggle-acciones-movil');
+    const btnDetallesRef = document.getElementById('btn-toggle-panel-der');
+    if (btnAccionesMovilRef) btnAccionesMovilRef.addEventListener('click', cerrarMenuPisosMovil);
+    if (btnDetallesRef) btnDetallesRef.addEventListener('click', cerrarMenuPisosMovil);
+
+    let avisoVista3D = document.getElementById('aviso-vista-3d');
+    if (!avisoVista3D) {
+        avisoVista3D = document.createElement('div');
+        avisoVista3D.id = 'aviso-vista-3d';
+        contenedorSeccion3D.appendChild(avisoVista3D);
+    }
+
+    let temporizadorAvisoVista = null;
+    function mostrarAvisoVista(texto) {
+        if (!avisoVista3D) return;
+        avisoVista3D.textContent = texto;
+        avisoVista3D.style.opacity = '1';
+        if (temporizadorAvisoVista) clearTimeout(temporizadorAvisoVista);
+        temporizadorAvisoVista = setTimeout(() => {
+            avisoVista3D.style.opacity = '0';
+        }, 1600);
+    }
+
+    function esPiezaTecho(obj) {
+        if (!obj || !obj.userData) return false;
+        const cat = (obj.userData.categoria || '').toLowerCase();
+        const nombre = (obj.userData.nombre || '').toLowerCase();
+        return cat.includes('techo') || nombre.includes('techo') || nombre.includes('roof');
+    }
+
+    function limpiarGrupoTecho() {
+        while (grupoTecho.children.length > 0) {
+            const hijo = grupoTecho.children[0];
+            hijo.traverse((node) => {
+                if (node.isMesh) {
+                    if (node.geometry) node.geometry.dispose();
+                    if (node.material) {
+                        if (Array.isArray(node.material)) node.material.forEach(m => m.dispose());
+                        else node.material.dispose();
+                    }
+                }
+            });
+            grupoTecho.remove(hijo);
+        }
+    }
+
+    function crearTechoDosAguas(caja) {
+        const alero = 14;
+        const anchoX = (caja.max.x - caja.min.x) + alero * 2;
+        const largoZ = (caja.max.z - caja.min.z) + alero * 2;
+        const centroX = (caja.min.x + caja.max.x) / 2;
+        const centroZ = (caja.min.z + caja.max.z) / 2;
+        const baseY = caja.max.y;
+
+        const ladoCorto = Math.min(anchoX, largoZ);
+        const alturaCumbrera = Math.min(65, Math.max(14, ladoCorto * 0.28));
+        const espesorCornisa = 6;
+
+        const matTecho = new THREE.MeshLambertMaterial({
+            color: esModoOscuro ? 0x8e3b2e : 0xa04030,
+            side: THREE.DoubleSide
+        });
+
+        const matBorde = new THREE.MeshLambertMaterial({
+            color: esModoOscuro ? 0x334155 : 0xe2e8f0
+        });
+
+        const grupoEstructuraTecho = new THREE.Group();
+
+        // Cornisa base
+        const geoBase = new THREE.BoxGeometry(anchoX, espesorCornisa, largoZ);
+        const meshBase = new THREE.Mesh(geoBase, matBorde);
+        meshBase.position.set(centroX, baseY + espesorCornisa / 2, centroZ);
+        grupoEstructuraTecho.add(meshBase);
+
+        // Cubierta a dos aguas orientada al eje más largo
+        const forma = new THREE.Shape();
+        const usarEjeXComoLargo = anchoX >= largoZ;
+        const anchoTriangulo = usarEjeXComoLargo ? largoZ : anchoX;
+        const longitudExtrusion = usarEjeXComoLargo ? anchoX : largoZ;
+
+        forma.moveTo(-anchoTriangulo / 2, 0);
+        forma.lineTo(anchoTriangulo / 2, 0);
+        forma.lineTo(0, alturaCumbrera);
+        forma.closePath();
+
+        const geoPrisma = new THREE.ExtrudeGeometry(forma, {
+            depth: longitudExtrusion,
+            bevelEnabled: false
+        });
+        geoPrisma.translate(0, 0, -longitudExtrusion / 2);
+
+        const meshPrisma = new THREE.Mesh(geoPrisma, matTecho);
+        if (usarEjeXComoLargo) {
+            meshPrisma.rotation.y = Math.PI / 2;
+        }
+        meshPrisma.position.set(centroX, baseY + espesorCornisa, centroZ);
+        grupoEstructuraTecho.add(meshPrisma);
+
+        return grupoEstructuraTecho;
+    }
+
+    function actualizarTechoVisual() {
+        limpiarGrupoTecho();
+        if (objetosInteractuables.length <= 1) return;
+
+        const mostrarTechoAhora = techoActivo && pisoActivo === 0;
+        const techosManuales = [];
+        const cajasMuros = [];
+
+        for (let i = 1; i < objetosInteractuables.length; i++) {
+            const obj = objetosInteractuables[i];
+            if (!obj || !obj.userData) continue;
+
+            if (esPiezaTecho(obj)) {
+                techosManuales.push(obj);
+                continue;
+            }
+
+            const tipo = (obj.userData.tipo || '').toLowerCase();
+            const cat = (obj.userData.categoria || '').toLowerCase();
+            const nombre = (obj.userData.nombre || '').toLowerCase();
+
+            const esModulo = cat === 'modulo_prehecho' || tipo === 'habitacion';
+            const esMuro = cat === 'estructura' || cat.includes('muro') || nombre.includes('muro') || nombre.includes('wall') || nombre.includes('pared');
+            const esPiso = cat.includes('piso') || nombre.includes('piso') || nombre.includes('floor');
+
+            if ((esMuro || esModulo) && !esPiso) {
+                obj.updateMatrixWorld(true);
+                cajasMuros.push(new THREE.Box3().setFromObject(obj));
+            }
+        }
+
+        // Si el usuario colocó techos del catálogo, se muestran solo si el techo está activo y se ven todos los pisos
+        if (techosManuales.length > 0) {
+            techosManuales.forEach(obj => { obj.visible = mostrarTechoAhora; });
+            return;
+        }
+
+        // Si está desactivado o filtrando un piso específico, no se dibuja el techo automático
+        if (!mostrarTechoAhora || cajasMuros.length === 0) return;
+
+        // Agrupar estructuras conectadas para techar cada construcción por separado
+        const margenAgrupacion = 15;
+        const estructuras = [];
+
+        cajasMuros.forEach(box => {
+            let indicesConectados = [];
+            const boxExpandida = box.clone().expandByScalar(margenAgrupacion);
+
+            for (let i = 0; i < estructuras.length; i++) {
+                for (let b of estructuras[i]) {
+                    if (boxExpandida.intersectsBox(b)) {
+                        indicesConectados.push(i);
+                        break;
+                    }
+                }
+            }
+
+            if (indicesConectados.length === 0) {
+                estructuras.push([box]);
+            } else {
+                const indexPrincipal = indicesConectados[0];
+                estructuras[indexPrincipal].push(box);
+                for (let i = indicesConectados.length - 1; i > 0; i--) {
+                    const idx = indicesConectados[i];
+                    estructuras[indexPrincipal].push(...estructuras[idx]);
+                    estructuras.splice(idx, 1);
+                }
+            }
+        });
+
+        estructuras.forEach(cajasEstructura => {
+            const cajaLocal = new THREE.Box3();
+            cajasEstructura.forEach(box => cajaLocal.union(box));
+
+            if ((cajaLocal.max.y - cajaLocal.min.y) >= 20) {
+                grupoTecho.add(crearTechoDosAguas(cajaLocal));
+            }
+        });
+    }
+
+    function obtenerAlturaPisoBase() {
+        const alturasNivelBase = [];
+
+        for (let i = 1; i < objetosInteractuables.length; i++) {
+            const obj = objetosInteractuables[i];
+            if (!obj || !obj.userData || esPiezaTecho(obj)) continue;
+
+            const tipo = (obj.userData.tipo || '').toLowerCase();
+            const cat = (obj.userData.categoria || '').toLowerCase();
+            const nombre = (obj.userData.nombre || '').toLowerCase();
+
+            const esModulo = cat === 'modulo_prehecho' || tipo === 'habitacion';
+            const esMuro = cat === 'estructura' || cat.includes('muro') || nombre.includes('muro') || nombre.includes('wall') || nombre.includes('pared');
+            const esPiso = cat.includes('piso') || nombre.includes('piso') || nombre.includes('floor');
+
+            if ((esMuro || esModulo) && !esPiso) {
+                obj.updateMatrixWorld(true);
+                const box = new THREE.Box3().setFromObject(obj);
+                const alto = box.max.y - box.min.y;
+                if (box.min.y <= 15 && alto >= 35) {
+                    alturasNivelBase.push(box.max.y);
+                }
+            }
+        }
+
+        if (alturasNivelBase.length === 0) return 50;
+
+        // Toma la altura más frecuente de muros/módulos en planta baja (redondeada a múltiplos de 5)
+        const conteo = {};
+        let alturaModa = 50;
+        let maxFrecuencia = 0;
+
+        alturasNivelBase.forEach(h => {
+            const redondeada = Math.round(h / 5) * 5;
+            conteo[redondeada] = (conteo[redondeada] || 0) + 1;
+            if (conteo[redondeada] > maxFrecuencia) {
+                maxFrecuencia = conteo[redondeada];
+                alturaModa = redondeada;
+            }
+        });
+
+        return Math.max(45, alturaModa);
+    }
+
+    function renderizarSelectorPisos() {
+        if (!selectorPisosUI) return;
+
+        if (objetosInteractuables.length <= 1) {
+            selectorPisosUI.style.display = 'none';
+            selectorPisosUI.classList.remove('abierto');
+            return;
+        }
+
+        const estabaAbierto = selectorPisosUI.classList.contains('abierto');
+        selectorPisosUI.style.display = 'flex';
+        selectorPisosUI.innerHTML = '';
+
+        // Botón compacto visible solo en pantallas pequeñas
+        const btnToggleMovil = document.createElement('button');
+        btnToggleMovil.type = 'button';
+        btnToggleMovil.className = `btn-toggle-pisos-movil ${pisoActivo > 0 ? 'filtro-activo' : ''}`;
+        const etiquetaNivel = pisoActivo === 0 ? 'Capas' : `Piso ${pisoActivo}`;
+        btnToggleMovil.textContent = `🏢 ${etiquetaNivel} ${estabaAbierto ? '▴' : '▾'}`;
+        btnToggleMovil.title = 'Seleccionar piso o capa';
+        btnToggleMovil.onclick = (e) => {
+            e.stopPropagation();
+            const abierto = selectorPisosUI.classList.toggle('abierto');
+            btnToggleMovil.textContent = `🏢 ${etiquetaNivel} ${abierto ? '▴' : '▾'}`;
+        };
+        selectorPisosUI.appendChild(btnToggleMovil);
+
+        // Contenedor de botones de pisos (siempre visible en escritorio, desplegable en móvil)
+        const listaBotones = document.createElement('div');
+        listaBotones.className = 'lista-botones-pisos';
+        listaBotones.innerHTML = '<span class="titulo-selector-pisos">Pisos</span>';
+
+        const btnTodos = document.createElement('button');
+        btnTodos.type = 'button';
+        btnTodos.className = `btn-piso-3d ${pisoActivo === 0 ? 'activo' : ''}`;
+        btnTodos.textContent = 'Todos';
+        btnTodos.title = 'Ver todos los pisos (Tecla 0)';
+        btnTodos.onclick = () => {
+            cerrarMenuPisosMovil();
+            seleccionarPiso(0);
+        };
+        listaBotones.appendChild(btnTodos);
+
+        // Orden descendente (piso más alto arriba, planta baja abajo)
+        for (let p = totalPisosDetectados; p >= 1; p--) {
+            const btnPiso = document.createElement('button');
+            btnPiso.type = 'button';
+            btnPiso.className = `btn-piso-3d ${pisoActivo === p ? 'activo' : ''}`;
+            btnPiso.textContent = `P${p}`;
+            btnPiso.title = `Ver hasta Piso ${p} (Tecla ${p})`;
+            btnPiso.onclick = () => {
+                cerrarMenuPisosMovil();
+                seleccionarPiso(p);
+            };
+            listaBotones.appendChild(btnPiso);
+        }
+
+        selectorPisosUI.appendChild(listaBotones);
+        requestAnimationFrame(posicionarSelectorPisos);
+    }
+
+    function actualizarVisibilidadPisos() {
+        if (objetosInteractuables.length <= 1) {
+            pisoActivo = 0;
+            totalPisosDetectados = 1;
+            limpiarGrupoTecho();
+            renderizarSelectorPisos();
+            return;
+        }
+
+        const alturaPiso = obtenerAlturaPisoBase();
+        const tolerancia = 6;
+        let maxPiso = 1;
+        const datosObjetos = [];
+
+        for (let i = 1; i < objetosInteractuables.length; i++) {
+            const obj = objetosInteractuables[i];
+            if (!obj) continue;
+
+            obj.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(obj);
+            const esTecho = esPiezaTecho(obj);
+
+            if (!esTecho) {
+                const pisoObj = Math.max(1, Math.floor((Math.max(0, box.min.y) + tolerancia) / alturaPiso) + 1);
+                if (pisoObj > maxPiso) maxPiso = pisoObj;
+            }
+
+            datosObjetos.push({ obj, minY: box.min.y, esTecho });
+        }
+
+        totalPisosDetectados = Math.min(9, maxPiso);
+        if (pisoActivo > totalPisosDetectados) {
+            pisoActivo = 0;
+        }
+
+        const limiteSuperior = pisoActivo > 0 ? (pisoActivo * alturaPiso - tolerancia) : Infinity;
+
+        datosObjetos.forEach(({ obj, minY, esTecho }) => {
+            if (esTecho) {
+                obj.visible = (pisoActivo === 0) ? techoActivo : false;
+            } else {
+                obj.visible = (pisoActivo === 0) ? true : (minY < limiteSuperior);
+            }
+        });
+
+        actualizarTechoVisual();
+        renderizarSelectorPisos();
+    }
+
+    function seleccionarPiso(nivel, mostrarAviso = true) {
+        if (objetosInteractuables.length <= 1) return;
+
+        if (nivel !== 0 && nivel > totalPisosDetectados) {
+            if (mostrarAviso) mostrarAvisoVista(`Solo hay ${totalPisosDetectados} piso(s) construido(s)`);
+            return;
+        }
+
+        pisoActivo = Math.max(0, nivel);
+        restaurarResaltado();
+        if (tooltip) tooltip.style.display = 'none';
+        actualizarVisibilidadPisos();
+
+        if (mostrarAviso) {
+            mostrarAvisoVista(pisoActivo === 0 ? '🏢 Vista: Todos los pisos' : `🏢 Vista: Piso ${pisoActivo}`);
+        }
+    }
+    window.seleccionarPiso = seleccionarPiso;
+
+    function alternarTecho() {
+        techoActivo = !techoActivo;
+        if (techoActivo && pisoActivo !== 0) {
+            pisoActivo = 0;
+        }
+        actualizarVisibilidadPisos();
+        mostrarAvisoVista(techoActivo ? '🏠 Techo activado' : '🏠 Techo desactivado');
+    }
+    window.alternarTecho = alternarTecho;
+
     function crearTextoCota(texto, posicion, rotacionVertical = false) {
         const canvas = document.createElement('canvas');
         const context = canvas.getContext('2d');
@@ -767,6 +1375,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                     grupoCotas.remove(grupoCotas.children[0]);
                                 }
                             }
+                            pisoActivo = 0;
+                            limpiarGrupoTecho();
                             
                             const proyectoCopia = { ...casa, id: null }; 
                             
@@ -843,9 +1453,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.addEventListener('keydown', (event) => {
+        if (event.target.isContentEditable || event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
+
         if (event.key.toLowerCase() === 'r') {
             rotacionActual -= Math.PI / 4;
             if (bloqueFantasma) bloqueFantasma.rotation.y = rotacionActual;
+        }
+        if (event.key.toLowerCase() === 't') {
+            alternarTecho();
+        }
+        if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+            if (event.key === '0') {
+                seleccionarPiso(0);
+            } else if (event.key >= '1' && event.key <= '9') {
+                seleccionarPiso(parseInt(event.key, 10));
+            }
         }
         if (event.key === '+' || event.key === '=') {
             escalaActual += 0.1;
@@ -950,6 +1572,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     actualizarPresupuesto(item.precio);
                     recalcularTamanoTerreno(); 
                     actualizarEstadoBotones(); 
+                    actualizarVisibilidadPisos();
                 });
             } else {
                 const geo = (item.tipo === 'habitacion') ? geometriaHabitacion : geometriaBloque;
@@ -964,6 +1587,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 actualizarPresupuesto(item.precio);
                 recalcularTamanoTerreno(); 
                 actualizarEstadoBotones(); 
+                actualizarVisibilidadPisos();
             }
         });
     }
@@ -1198,6 +1822,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             proyectoCargadoId = idProyecto;
                             proyectoCargadoNombre = nombreProyecto;
                             proyectoCargadoDescripcion = descProyecto || "";
+                            pisoActivo = 0;
                             
                             if (typeof actualizarNombreInterfaz === 'function') actualizarNombreInterfaz(proyectoCargadoNombre);
                             if (uiTotal) uiTotal.textContent = `$${new Intl.NumberFormat('es-CL').format(costoTotal)}`;
@@ -1221,6 +1846,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (typeof cargarCamaraLocal === 'function') cargarCamaraLocal();
             actualizarListaUI();
             actualizarEstadoBotones();
+            actualizarVisibilidadPisos();
             return; 
         }
 
@@ -1256,6 +1882,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         proyectoCargadoId = idProyecto;       
                         proyectoCargadoNombre = nombreProyecto; 
                         proyectoCargadoDescripcion = descProyecto || "";
+                        pisoActivo = 0;
                         window.esPrefabricadaActiva = esAdmin; // Asegura la ruta de guardado si es admin
                         
                         if (uiTotal) uiTotal.textContent = `$${new Intl.NumberFormat('es-CL').format(costoTotal)}`;
@@ -1280,17 +1907,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof cargarCamaraLocal === 'function') cargarCamaraLocal();
                 actualizarListaUI(); 
                 actualizarEstadoBotones(); 
+                actualizarVisibilidadPisos();
             } else {
                 cargarEscenaLocal();
                 if (typeof cargarCamaraLocal === 'function') cargarCamaraLocal();
                 actualizarListaUI(); 
                 actualizarEstadoBotones(); 
+                actualizarVisibilidadPisos();
             }
         } catch (err) {
             cargarEscenaLocal();
             if (typeof cargarCamaraLocal === 'function') cargarCamaraLocal();
             actualizarListaUI(); 
             actualizarEstadoBotones(); 
+            actualizarVisibilidadPisos();
         }
     }
 
@@ -1418,14 +2048,14 @@ document.addEventListener('DOMContentLoaded', () => {
             posY = Math.max(posY, alturaBaseModelo);
             return { x: centroX - offsetMundoX, y: posY, z: centroZ - offsetMundoZ };
         }
-        // 5. Si se apunta al suelo: imán lateral automático con objetos vecinos en el nivel base
+        // 5. Si se apunta al suelo: imán lateral automático con objetos vecinos visibles en el nivel base
         const minYCand = 0;
         const maxYCand = gridTamY;
 
         const cajasEscena = [];
         for (let i = 1; i < objetosInteractuables.length; i++) {
             const obj = objetosInteractuables[i];
-            if (obj) {
+            if (obj && obj.visible) {
                 obj.updateMatrixWorld(true);
                 cajasEscena.push({ obj, box: new THREE.Box3().setFromObject(obj) });
             }
@@ -1523,6 +2153,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return { x: centroX - offsetMundoX, y: posY, z: centroZ - offsetMundoZ };
     }
 
+    function obtenerObjetosVisibles(soloConstruidos = false) {
+        return objetosInteractuables.filter(obj => {
+            if (soloConstruidos && obj === plano) return false;
+            return obj === plano || obj.visible;
+        });
+    }
+
     renderer.domElement.addEventListener('pointermove', (event) => {
         const rect = renderer.domElement.getBoundingClientRect();
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1531,7 +2168,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (event.shiftKey) {
             bloqueFantasma.visible = false;
-            const objetosConstruidos = objetosInteractuables.filter(obj => obj !== plano);
+            const objetosConstruidos = obtenerObjetosVisibles(true);
             const intersecciones = raycaster.intersectObjects(objetosConstruidos, true);
 
             if (intersecciones.length > 0) {
@@ -1554,7 +2191,7 @@ document.addEventListener('DOMContentLoaded', () => {
             restaurarResaltado();
             tooltip.style.display = 'none';
 
-            const intersecciones = raycaster.intersectObjects(objetosInteractuables, true);
+            const intersecciones = raycaster.intersectObjects(obtenerObjetosVisibles(false), true);
             if (intersecciones.length > 0) {
                 const interseccion = intersecciones[0]; 
                 const pos = calcularPosicionSnappeada(interseccion, !event.altKey);
@@ -1588,7 +2225,7 @@ document.addEventListener('DOMContentLoaded', () => {
         raycaster.setFromCamera(mouse, camera);
 
         if (event.shiftKey) { 
-            const objetosConstruidos = objetosInteractuables.filter(obj => obj !== plano);
+            const objetosConstruidos = obtenerObjetosVisibles(true);
             const intersecciones = raycaster.intersectObjects(objetosConstruidos, true);
 
             if (intersecciones.length > 0) {
@@ -1614,7 +2251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 calcularYMostrarPerimetro();
             }
         } else { 
-            const intersecciones = raycaster.intersectObjects(objetosInteractuables, true);
+            const intersecciones = raycaster.intersectObjects(obtenerObjetosVisibles(false), true);
             if (intersecciones.length > 0) {
                 const interseccion = intersecciones[0];
                 let nuevoObjeto;
@@ -1636,6 +2273,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 scene.add(nuevoObjeto);
                 objetosInteractuables.push(nuevoObjeto);
                 
+                if (esPiezaTecho(nuevoObjeto)) {
+                    techoActivo = true;
+                    pisoActivo = 0;
+                }
+
                 recalcularTamanoTerreno(); 
                 actualizarPresupuesto(precioActual);
                 guardarEscenaLocal();
@@ -1782,6 +2424,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 for (let i = objetosInteractuables.length - 1; i > 0; i--) scene.remove(objetosInteractuables[i]);
                 objetosInteractuables.length = 1; 
                 
+                pisoActivo = 0;
+                techoActivo = false;
+                limpiarGrupoTecho();
+
                 costoTotal = 0;
                 if (uiTotal) uiTotal.textContent = '$0';
                 actualizarListaUI();
@@ -1818,6 +2464,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 proyectoCargadoId = idProyecto;       
                 proyectoCargadoNombre = nombreProyecto; 
                 proyectoCargadoDescripcion = descProyecto || "";
+                pisoActivo = 0;
                 
                 if (uiTotal) uiTotal.textContent = `$${new Intl.NumberFormat('es-CL').format(costoTotal)}`;
                 actualizarListaUI();       
@@ -1828,6 +2475,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (proyectoCargadoId) localStorage.setItem('proyecto_hc_id', proyectoCargadoId);
                 if (proyectoCargadoNombre) localStorage.setItem('proyecto_hc_nombre', proyectoCargadoNombre);
                 localStorage.setItem('proyecto_hc_descripcion', proyectoCargadoDescripcion);
+
+                if (typeof calcularYMostrarPerimetro === 'function') calcularYMostrarPerimetro();
             });
         });
     }
@@ -1919,6 +2568,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         actualizarCotasVisuales();
+        actualizarVisibilidadPisos();
     }
     window.calcularYMostrarPerimetro = calcularYMostrarPerimetro;
 
@@ -2096,6 +2746,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (typeof cambiarTamanoTerreno === 'function') cambiarTamanoTerreno(tamanoTerreno);
                     if (typeof actualizarCotasVisuales === 'function') actualizarCotasVisuales();
+                    if (typeof actualizarTechoVisual === 'function') actualizarTechoVisual();
                 }
             }
         });
