@@ -503,6 +503,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let modeloActualGLTF = null;
+    let dimensionesBaseActual = new THREE.Vector3(50, 50, 50);
+    let centroOffsetBase = new THREE.Vector3(0, 0, 0);
+    let minYBase = -25;
+
     const materialFantasma = new THREE.MeshBasicMaterial({ color: 0x00ff00, opacity: 0.5, transparent: true });
     let bloqueFantasma = new THREE.Mesh(geometriaBloque, materialFantasma);
     bloqueFantasma.visible = false;
@@ -550,6 +554,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (url3D) {
             cargarModeloOptimizado(url3D, (modeloCargado) => {
+                if (urlActual !== url3D) return; // Evita desfase si el usuario cambió rápido de modelo
+
                 const caja = new THREE.Box3().setFromObject(modeloCargado);
                 const tamano = new THREE.Vector3();
                 caja.getSize(tamano);
@@ -564,17 +570,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 const cajaEscalada = new THREE.Box3().setFromObject(modeloCargado);
                 modeloCargado.position.y -= cajaEscalada.min.y;
+                modeloCargado.updateMatrixWorld(true);
 
                 modeloActualGLTF = new THREE.Group();
                 modeloActualGLTF.add(modeloCargado);
+                modeloActualGLTF.updateMatrixWorld(true);
+
+                // Medir caja real exacta para apilado vertical y encaje lateral sin solapamientos
+                const cajaFinalBase = new THREE.Box3().setFromObject(modeloActualGLTF);
+                cajaFinalBase.getSize(dimensionesBaseActual);
+                cajaFinalBase.getCenter(centroOffsetBase);
+                minYBase = cajaFinalBase.min.y;
+
                 scene.remove(bloqueFantasma);
                 bloqueFantasma = modeloActualGLTF.clone();
                 bloqueFantasma.traverse((child) => { if (child.isMesh) child.material = materialFantasma; });
+                bloqueFantasma.rotation.y = rotacionActual;
+                bloqueFantasma.scale.set(escalaActual, escalaActual, escalaActual);
                 bloqueFantasma.visible = false;
                 scene.add(bloqueFantasma);
             });
         } else {
             materialActual = nombreTextura || 'concreto';
+            dimensionesBaseActual.set(esHabitacion ? 200 : 50, esHabitacion ? 100 : 50, esHabitacion ? 200 : 50);
+            centroOffsetBase.set(0, 0, 0);
+            minYBase = esHabitacion ? -50 : -25;
+
             scene.remove(bloqueFantasma);
             bloqueFantasma = new THREE.Mesh(esHabitacion ? geometriaHabitacion : geometriaBloque, materialFantasma);
             bloqueFantasma.visible = false;
@@ -849,9 +870,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const obj = objetosInteractuables[i];
             datosGuardados.push({
                 posX: obj.position.x, posY: obj.position.y, posZ: obj.position.z,
-                rotY: obj.rotation.y, precio: obj.userData.precio, tipo: obj.userData.tipo,
-                url3D: obj.userData.url3D, textura: obj.userData.textura, nombre: obj.userData.nombre,
-                escala: obj.userData.escala || 1.0
+                rotY: obj.rotation.y,
+                escalaX: obj.scale.x, escalaY: obj.scale.y, escalaZ: obj.scale.z,
+                escala: obj.scale.x,
+                precio: obj.userData.precio, tipo: obj.userData.tipo,
+                url3D: obj.userData.url3D, textura: obj.userData.textura, nombre: obj.userData.nombre
             });
         }
         localStorage.setItem('proyecto_homecount', JSON.stringify(datosGuardados));
@@ -860,7 +883,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (proyectoCargadoNombre) localStorage.setItem('proyecto_hc_nombre', proyectoCargadoNombre);
         if (proyectoCargadoDescripcion) localStorage.setItem('proyecto_hc_descripcion', proyectoCargadoDescripcion);
     }
-
     function guardarCamaraLocal() {
         const camEstado = {
             posX: camera.position.x, posY: camera.position.y, posZ: camera.position.z,
@@ -897,6 +919,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const datosGuardados = JSON.parse(datosString);
         
         datosGuardados.forEach(item => {
+            const escX = Number(item.escalaX ?? item.escala ?? 1.0) || 1.0;
+            const escY = Number(item.escalaY ?? item.escala ?? escX) || 1.0;
+            const escZ = Number(item.escalaZ ?? item.escala ?? escX) || 1.0;
+
             if (item.url3D) {
                 cargarModeloOptimizado(item.url3D, (modelo) => {
                     const caja = new THREE.Box3().setFromObject(modelo);
@@ -906,8 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     
                     if (maxDimension > 0) {
                         const escalaBase = (item.tipo === 'habitacion' ? 200 : 50) / maxDimension;
-                        const escalaFinal = escalaBase * (item.escala || 1.0);
-                        modelo.scale.set(escalaFinal, escalaFinal, escalaFinal);
+                        modelo.scale.set(escalaBase, escalaBase, escalaBase);
                         modelo.updateMatrixWorld(true);
                     }
                     
@@ -917,8 +942,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const grupo = new THREE.Group();
                     grupo.add(modelo);
                     grupo.position.set(item.posX, item.posY, item.posZ);
-                    grupo.rotation.y = item.rotY;
-                    grupo.userData = { precio: item.precio, tipo: item.tipo, url3D: item.url3D, textura: item.textura, nombre: item.nombre, escala: item.escala || 1.0, categoria: item.categoria || (window.mapaCategoriasMateriales && window.mapaCategoriasMateriales[item.nombre]) || '' };
+                    grupo.rotation.y = item.rotY || 0;
+                    grupo.scale.set(escX, escY, escZ); // La escala del usuario va en el grupo
+                    grupo.userData = { precio: item.precio, tipo: item.tipo, url3D: item.url3D, textura: item.textura, nombre: item.nombre, escala: escX, categoria: item.categoria || (window.mapaCategoriasMateriales && window.mapaCategoriasMateriales[item.nombre]) || '' };
                     scene.add(grupo);
                     objetosInteractuables.push(grupo);
                     actualizarPresupuesto(item.precio);
@@ -930,10 +956,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const mat = texturas[item.textura] || texturas['concreto'];
                 const malla = new THREE.Mesh(geo, mat);
                 malla.position.set(item.posX, item.posY, item.posZ);
-                malla.rotation.y = item.rotY;
-                const esc = item.escala || 1.0;
-                malla.scale.set(esc, esc, esc);
-                malla.userData = { precio: item.precio, tipo: item.tipo, url3D: null, textura: item.textura, nombre: item.nombre, escala: esc, categoria: item.categoria || (window.mapaCategoriasMateriales && window.mapaCategoriasMateriales[item.nombre]) || '' };
+                malla.rotation.y = item.rotY || 0;
+                malla.scale.set(escX, escY, escZ);
+                malla.userData = { precio: item.precio, tipo: item.tipo, url3D: null, textura: item.textura, nombre: item.nombre, escala: escX, categoria: item.categoria || (window.mapaCategoriasMateriales && window.mapaCategoriasMateriales[item.nombre]) || '' };
                 scene.add(malla);
                 objetosInteractuables.push(malla);
                 actualizarPresupuesto(item.precio);
@@ -943,7 +968,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    async function cargarEscenaDesdeJSON(proyecto, scene, objetos, camera, controles, callbackActualizarUI) {
+   async function cargarEscenaDesdeJSON(proyecto, scene, objetos, camera, controles, callbackActualizarUI) {
         let datosEscena = typeof proyecto.datos_escena === 'string' ? JSON.parse(proyecto.datos_escena) : proyecto.datos_escena;
 
         for (let i = objetos.length - 1; i >= 1; i--) scene.remove(objetos[i]);
@@ -952,6 +977,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const promesas = datosEscena.map((item) => {
             nuevoCostoTotal += Number(item.precio || 0);
+            const escX = Number(item.escalaX ?? item.escala ?? 1.0) || 1.0;
+            const escY = Number(item.escalaY ?? item.escala ?? escX) || 1.0;
+            const escZ = Number(item.escalaZ ?? item.escala ?? escX) || 1.0;
 
             return new Promise((resolve) => {
                 if (item.url3D) {
@@ -963,8 +991,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         
                         if (maxDimension > 0) {
                             const escalaBase = (esHabitacion ? 200 : 50) / maxDimension;
-                            const escalaFinal = escalaBase * (item.escalaX || item.escala || 1.0); 
-                            modelo.scale.set(escalaFinal, escalaFinal, escalaFinal);
+                            modelo.scale.set(escalaBase, escalaBase, escalaBase);
                             modelo.updateMatrixWorld(true);
                         }
 
@@ -975,11 +1002,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         grupo.add(modelo);
                         grupo.position.set(item.posX, item.posY, item.posZ);
                         grupo.rotation.y = item.rotY || 0;
+                        grupo.scale.set(escX, escY, escZ); // La escala del usuario va en el grupo
                         
                         grupo.userData = {
                             precio: item.precio || 0, tipo: item.tipo || "material",
                             url3D: item.url3D, textura: item.textura || "concreto",
-                            nombre: item.nombre || "Modelo 3D", escala: item.escalaX || item.escala || 1.0,
+                            nombre: item.nombre || "Modelo 3D", escala: escX,
                             categoria: item.categoria || (window.mapaCategoriasMateriales && window.mapaCategoriasMateriales[item.nombre]) || ''
                         };
 
@@ -994,11 +1022,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const malla = new THREE.Mesh(geo, mat);
                     malla.position.set(item.posX, item.posY, item.posZ);
                     malla.rotation.y = item.rotY || 0;
-                    const esc = item.escalaX || item.escala || 1.0;
-                    malla.scale.set(esc, esc, esc);
+                    malla.scale.set(escX, escY, escZ);
                     malla.userData = { 
                         precio: item.precio, tipo: item.tipo, url3D: null, 
-                        textura: item.textura, nombre: item.nombre, escala: esc,
+                        textura: item.textura, nombre: item.nombre, escala: escX,
                         categoria: item.categoria || (window.mapaCategoriasMateriales && window.mapaCategoriasMateriales[item.nombre]) || ''
                     };
                     scene.add(malla);
@@ -1018,11 +1045,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (callbackActualizarUI) {
-            // --- NUEVO: Enviamos la descripción del proyecto desde la base de datos ---
             callbackActualizarUI(nuevoCostoTotal, proyecto.id, proyecto.nombre, proyecto.descripcion);
         }
     }
-
+    
     let temporizadorAutoGuardado = null;
 
     if (!document.getElementById('estilo-spinner-guardado')) {
@@ -1274,25 +1300,227 @@ document.addEventListener('DOMContentLoaded', () => {
     let inicioX = 0, inicioY = 0;
 
     function calcularPosicionSnappeada(interseccion, usarGrid = true) {
-        const gridTamXZ = (modoConstruccion === 'habitacion') ? 200 : 50;
-        const gridTamY = (modoConstruccion === 'habitacion') ? 100 : 50;
-        
-        const normal = interseccion.face ? interseccion.face.normal : new THREE.Vector3(0, 1, 0);
+        // 1. Dimensiones reales en X, Y y Z considerando rotación (R) y escala (+/-)
+        const cosRot = Math.abs(Math.cos(rotacionActual));
+        const sinRot = Math.abs(Math.sin(rotacionActual));
+
+        const gridTamX = Math.max(1, (dimensionesBaseActual.x * cosRot + dimensionesBaseActual.z * sinRot) * escalaActual);
+        const gridTamZ = Math.max(1, (dimensionesBaseActual.x * sinRot + dimensionesBaseActual.z * cosRot) * escalaActual);
+        const gridTamY = Math.max(1, dimensionesBaseActual.y * escalaActual);
+
+        // Compensar pivote XZ si el origen del archivo 3D no está en su centro geométrico
+        const cosReal = Math.cos(rotacionActual);
+        const sinReal = Math.sin(rotacionActual);
+        const offsetMundoX = (centroOffsetBase.x * cosReal + centroOffsetBase.z * sinReal) * escalaActual;
+        const offsetMundoZ = (-centroOffsetBase.x * sinReal + centroOffsetBase.z * cosReal) * escalaActual;
+
+        // Altura necesaria en Y para que la base del modelo nuevo quede exactamente en y = 0
+        const alturaBaseModelo = -minYBase * escalaActual;
+
+        // 2. Transformar la normal de la cara tocada a coordenadas reales del mundo
+        let normal = new THREE.Vector3(0, 1, 0);
+        if (interseccion.face) {
+            const normalMatrix = new THREE.Matrix3().getNormalMatrix(interseccion.object.matrixWorld);
+            normal = interseccion.face.normal.clone().applyMatrix3(normalMatrix).normalize();
+        }
+
         const punto = interseccion.point.clone().add(normal.clone().multiplyScalar(0.1));
-        
-        const alturaMinima = modeloActualGLTF ? 0 : (gridTamY / 2);
 
-        if (!usarGrid) return { x: punto.x, y: Math.max(punto.y, alturaMinima), z: punto.z };
+        // Posicionamiento libre manteniendo Alt (respetando la superficie tocada sin hundirse)
+        if (!usarGrid) {
+            const yLibre = Math.max(interseccion.point.y + alturaBaseModelo, alturaBaseModelo);
+            return { x: punto.x - offsetMundoX, y: yLibre, z: punto.z - offsetMundoZ };
+        }
 
-        const posX = Math.floor(punto.x / gridTamXZ) * gridTamXZ + (gridTamXZ / 2);
-        const posZ = Math.floor(punto.z / gridTamXZ) * gridTamXZ + (gridTamXZ / 2);
-        
-        let posY;
-        if (modeloActualGLTF) posY = Math.floor(punto.y / gridTamY) * gridTamY;
-        else posY = Math.floor(punto.y / gridTamY) * gridTamY + (gridTamY / 2);
-        
-        posY = Math.max(posY, alturaMinima);
-        return { x: posX, y: posY, z: posZ };
+        // Helper para alinear el eje paralelo (centrado si son del mismo tamaño, o bordes para esquinas)
+        const alinearEnEje = (valorCursor, minObj, maxObj, tamNuevo, tolerancia = 20) => {
+            const centroObj = (minObj + maxObj) / 2;
+            const tamObj = maxObj - minObj;
+            if (Math.abs(tamObj - tamNuevo) <= 12) return centroObj;
+
+            const opciones = [
+                centroObj,
+                minObj + tamNuevo / 2,
+                maxObj - tamNuevo / 2
+            ];
+            let mejor = null;
+            let menorDist = Infinity;
+            for (const op of opciones) {
+                const d = Math.abs(valorCursor - op);
+                if (d < menorDist) {
+                    menorDist = d;
+                    mejor = op;
+                }
+            }
+            return menorDist <= tolerancia ? mejor : null;
+        };
+
+        // 3. Snap base a la grilla uniforme
+        const pasoGridXZ = Math.max(gridTamX, gridTamZ);
+        let centroX = Math.floor(punto.x / pasoGridXZ) * pasoGridXZ + (pasoGridXZ / 2);
+        let centroZ = Math.floor(punto.z / pasoGridXZ) * pasoGridXZ + (pasoGridXZ / 2);
+        let posY = alturaBaseModelo;
+
+        // 4. Si se apunta a otro objeto ya construido (encima, debajo o al costado)
+        if (interseccion.object !== plano) {
+            let objRaiz = interseccion.object;
+            while (objRaiz.parent && objRaiz.parent !== scene) objRaiz = objRaiz.parent;
+            objRaiz.updateMatrixWorld(true);
+            const cajaObj = new THREE.Box3().setFromObject(objRaiz);
+
+            const absX = Math.abs(normal.x);
+            const absY = Math.abs(normal.y);
+            const absZ = Math.abs(normal.z);
+
+            // Zona superior tolerante: el 35% superior de la altura del objeto activa el apilado
+            const altoObj = cajaObj.max.y - cajaObj.min.y;
+            const zonaSuperior = Math.min(altoObj * 0.45, Math.max(10, altoObj * 0.35));
+            const esCaraInferior = (absY >= absX && absY >= absZ && normal.y < -0.5);
+
+            const esCaraSuperior = !esCaraInferior && (
+                (normal.y > 0.5) ||
+                (absY >= absX && absY >= absZ && normal.y > 0) ||
+                (interseccion.point.y >= cajaObj.max.y - zonaSuperior)
+            );
+
+            if (esCaraSuperior) {
+                // Apoyar la base exacta del nuevo modelo completamente encima del tope real (max.y)
+                posY = cajaObj.max.y + alturaBaseModelo;
+                const ax = alinearEnEje(interseccion.point.x, cajaObj.min.x, cajaObj.max.x, gridTamX, Math.max(25, gridTamX / 2 + 10));
+                const az = alinearEnEje(interseccion.point.z, cajaObj.min.z, cajaObj.max.z, gridTamZ, Math.max(25, gridTamZ / 2 + 10));
+                if (ax !== null) centroX = ax;
+                if (az !== null) centroZ = az;
+            } else if (esCaraInferior) {
+                // Apoyar justo por debajo si se apunta a la cara inferior de un objeto elevado
+                posY = cajaObj.min.y - gridTamY + alturaBaseModelo;
+                const ax = alinearEnEje(interseccion.point.x, cajaObj.min.x, cajaObj.max.x, gridTamX, Math.max(25, gridTamX / 2 + 10));
+                const az = alinearEnEje(interseccion.point.z, cajaObj.min.z, cajaObj.max.z, gridTamZ, Math.max(25, gridTamZ / 2 + 10));
+                if (ax !== null) centroX = ax;
+                if (az !== null) centroZ = az;
+            } else if (absX >= absZ) {
+                // Pegado lateral en X al mismo nivel de piso del objeto tocado
+                centroX = (normal.x > 0)
+                    ? (cajaObj.max.x + gridTamX / 2)
+                    : (cajaObj.min.x - gridTamX / 2);
+                posY = cajaObj.min.y + alturaBaseModelo;
+                const az = alinearEnEje(punto.z, cajaObj.min.z, cajaObj.max.z, gridTamZ, Math.max(25, gridTamZ * 0.75));
+                if (az !== null) centroZ = az;
+            } else {
+                // Pegado lateral en Z al mismo nivel de piso del objeto tocado
+                centroZ = (normal.z > 0)
+                    ? (cajaObj.max.z + gridTamZ / 2)
+                    : (cajaObj.min.z - gridTamZ / 2);
+                posY = cajaObj.min.y + alturaBaseModelo;
+                const ax = alinearEnEje(punto.x, cajaObj.min.x, cajaObj.max.x, gridTamX, Math.max(25, gridTamX * 0.75));
+                if (ax !== null) centroX = ax;
+            }
+
+            posY = Math.max(posY, alturaBaseModelo);
+            return { x: centroX - offsetMundoX, y: posY, z: centroZ - offsetMundoZ };
+        }
+        // 5. Si se apunta al suelo: imán lateral automático con objetos vecinos en el nivel base
+        const minYCand = 0;
+        const maxYCand = gridTamY;
+
+        const cajasEscena = [];
+        for (let i = 1; i < objetosInteractuables.length; i++) {
+            const obj = objetosInteractuables[i];
+            if (obj) {
+                obj.updateMatrixWorld(true);
+                cajasEscena.push({ obj, box: new THREE.Box3().setFromObject(obj) });
+            }
+        }
+
+        const hayColisionInterna = (cx, cz, ignorarObj) => {
+            const epsX = Math.min(2, gridTamX * 0.15);
+            const epsY = Math.min(3, gridTamY * 0.15);
+            const epsZ = Math.min(2, gridTamZ * 0.15);
+            const cMinX = cx - gridTamX / 2 + epsX;
+            const cMaxX = cx + gridTamX / 2 - epsX;
+            const cMinY = minYCand + epsY;
+            const cMaxY = maxYCand - epsY;
+            const cMinZ = cz - gridTamZ / 2 + epsZ;
+            const cMaxZ = cz + gridTamZ / 2 - epsZ;
+
+            for (const item of cajasEscena) {
+                if (item.obj === ignorarObj) continue;
+                const b = item.box;
+                if (cMinX < b.max.x && cMaxX > b.min.x &&
+                    cMinY < b.max.y && cMaxY > b.min.y &&
+                    cMinZ < b.max.z && cMaxZ > b.min.z) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        let mejorCandidato = null;
+        let mejorDistancia = Infinity;
+        const margenDeteccion = 18;
+        const tolAlineacionX = Math.max(25, gridTamX * 0.75);
+        const tolAlineacionZ = Math.max(25, gridTamZ * 0.75);
+
+        for (const item of cajasEscena) {
+            const cajaObj = item.box;
+            if (maxYCand <= cajaObj.min.y + 1 || minYCand >= cajaObj.max.y - 1) continue;
+
+            const candidatos = [];
+
+            if (
+                punto.x >= cajaObj.max.x - 5 &&
+                punto.x <= cajaObj.max.x + gridTamX + margenDeteccion &&
+                punto.z >= cajaObj.min.z - gridTamZ / 2 - margenDeteccion &&
+                punto.z <= cajaObj.max.z + gridTamZ / 2 + margenDeteccion
+            ) {
+                const az = alinearEnEje(punto.z, cajaObj.min.z, cajaObj.max.z, gridTamZ, tolAlineacionZ);
+                candidatos.push({ cx: cajaObj.max.x + gridTamX / 2, cz: az !== null ? az : centroZ });
+            }
+
+            if (
+                punto.x <= cajaObj.min.x + 5 &&
+                punto.x >= cajaObj.min.x - gridTamX - margenDeteccion &&
+                punto.z >= cajaObj.min.z - gridTamZ / 2 - margenDeteccion &&
+                punto.z <= cajaObj.max.z + gridTamZ / 2 + margenDeteccion
+            ) {
+                const az = alinearEnEje(punto.z, cajaObj.min.z, cajaObj.max.z, gridTamZ, tolAlineacionZ);
+                candidatos.push({ cx: cajaObj.min.x - gridTamX / 2, cz: az !== null ? az : centroZ });
+            }
+
+            if (
+                punto.z >= cajaObj.max.z - 5 &&
+                punto.z <= cajaObj.max.z + gridTamZ + margenDeteccion &&
+                punto.x >= cajaObj.min.x - gridTamX / 2 - margenDeteccion &&
+                punto.x <= cajaObj.max.x + gridTamX / 2 + margenDeteccion
+            ) {
+                const ax = alinearEnEje(punto.x, cajaObj.min.x, cajaObj.max.x, gridTamX, tolAlineacionX);
+                candidatos.push({ cx: ax !== null ? ax : centroX, cz: cajaObj.max.z + gridTamZ / 2 });
+            }
+
+            if (
+                punto.z <= cajaObj.min.z + 5 &&
+                punto.z >= cajaObj.min.z - gridTamZ - margenDeteccion &&
+                punto.x >= cajaObj.min.x - gridTamX / 2 - margenDeteccion &&
+                punto.x <= cajaObj.max.x + gridTamX / 2 + margenDeteccion
+            ) {
+                const ax = alinearEnEje(punto.x, cajaObj.min.x, cajaObj.max.x, gridTamX, tolAlineacionX);
+                candidatos.push({ cx: ax !== null ? ax : centroX, cz: cajaObj.min.z - gridTamZ / 2 });
+            }
+
+            for (const cand of candidatos) {
+                const dist = Math.hypot(punto.x - cand.cx, punto.z - cand.cz);
+                if (dist < mejorDistancia && !hayColisionInterna(cand.cx, cand.cz, item.obj)) {
+                    mejorDistancia = dist;
+                    mejorCandidato = cand;
+                }
+            }
+        }
+
+        if (mejorCandidato) {
+            centroX = mejorCandidato.cx;
+            centroZ = mejorCandidato.cz;
+        }
+
+        return { x: centroX - offsetMundoX, y: posY, z: centroZ - offsetMundoZ };
     }
 
     renderer.domElement.addEventListener('pointermove', (event) => {
