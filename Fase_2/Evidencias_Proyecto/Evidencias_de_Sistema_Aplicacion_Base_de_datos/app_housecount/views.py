@@ -7,6 +7,7 @@ import urllib.request # Peticiones HTTP nativas para sincronización externa
 import urllib.error # Captura de errores de red y timeout en urllib
 import random # Generación de códigos numéricos aleatorios de recuperación
 import os # Verificación y unión de rutas de archivos del sistema
+from decimal import Decimal, InvalidOperation # Validación y conversión segura de valores numéricos de coste
 from urllib.request import urlopen # Importación directa para abrir URLs
 from email.mime.image import MIMEImage # Empaquetado de imágenes embebidas (CID) en correos
 
@@ -841,42 +842,85 @@ def api_listar_materiales(request): # Endpoint administrativo para listar todos 
 @login_required # Requiere sesión activa
 @user_passes_test(comprobacion_admin, login_url='/') # Restringe a administradores
 def api_modificar_material(request): # Endpoint administrativo para editar un material existente por su ID
-    if request.method == 'POST': # Procesa la modificación mediante POST
-        try:
-            data = json.loads(request.body) # Lee el JSON con campos a modificar
-            material_id = data.get('id') # Obtiene el ID del material objetivo
+    if request.method != 'POST': # Procesa la modificación únicamente mediante POST
+        return JsonResponse({'estado': 'error', 'mensaje': 'Método no permitido. Solo POST.'}, status=405)
+
+    try:
+        data = json.loads(request.body) # Lee el JSON con campos a modificar
+        material_id = data.get('id') # Obtiene el ID del material objetivo
+        
+        if not material_id: # Valida que se haya indicado un ID
+            return JsonResponse({'estado': 'error', 'mensaje': 'Se requiere el ID del material a modificar.'}, status=400)
             
-            if not material_id: # Valida que se haya indicado un ID
-                return JsonResponse({'estado': 'error', 'mensaje': 'Se requiere el ID del material a modificar.'}, status=400)
+        # Buscamos el material en la base de datos
+        material = Material.objects.get(id=material_id) # Recupera el material de la BD
+        campos_modificados = [] # Registra qué columnas fueron realmente actualizadas
+        
+        # Actualizamos los campos aceptando claves en español e inglés
+        nuevo_nombre = data.get('nombre', data.get('name'))
+        if nuevo_nombre is not None:
+            material.nombre = str(nuevo_nombre).strip()[:150]
+            campos_modificados.append('nombre')
+
+        nuevo_coste = data.get('coste', data.get('precio', data.get('price')))
+        if nuevo_coste is not None and nuevo_coste != '':
+            try:
+                coste_decimal = Decimal(str(nuevo_coste).replace(',', '.'))
+                if coste_decimal < 0:
+                    return JsonResponse({'estado': 'error', 'mensaje': 'El coste no puede ser negativo.'}, status=400)
+                material.coste = coste_decimal
+                campos_modificados.append('coste')
+            except InvalidOperation:
+                return JsonResponse({'estado': 'error', 'mensaje': f'Valor de coste inválido: {nuevo_coste}'}, status=400)
+
+        nuevas_dim = data.get('dimensiones', data.get('dimensions'))
+        if nuevas_dim is not None:
+            material.dimensiones = str(nuevas_dim).strip()[:100]
+            campos_modificados.append('dimensiones')
+
+        nueva_unidad = data.get('unidad_medida', data.get('unit'))
+        if nueva_unidad is not None:
+            material.unidad_medida = str(nueva_unidad).strip()[:50]
+            campos_modificados.append('unidad_medida')
+
+        nueva_categoria = data.get('categoria', data.get('category'))
+        if nueva_categoria is not None: # Si se cambia la categoría, valida que exista
+            try:
+                categoria_instancia = CategoriaMaterial.objects.get(nombre__iexact=str(nueva_categoria).strip())
+                material.categoria = categoria_instancia
+                campos_modificados.append('categoria')
+            except CategoriaMaterial.DoesNotExist: # Error si la categoría indicada no existe
+                return JsonResponse({'estado': 'error', 'mensaje': f'La categoría "{nueva_categoria}" no existe.'}, status=400)
+
+        if not campos_modificados: # Evita confirmar éxito si no llegó ningún campo válido
+            return JsonResponse({
+                'estado': 'error',
+                'mensaje': f'No se recibieron campos válidos para actualizar. Claves recibidas: {list(data.keys())}'
+            }, status=400)
                 
-            # Buscamos el material en la base de datos
-            material = Material.objects.get(id=material_id) # Recupera el material de la BD
-            
-            # Actualizamos los campos
-            if 'nombre' in data: material.nombre = data['nombre'] # Actualiza nombre si fue enviado
-            if 'coste' in data: material.coste = data['coste'] # Actualiza coste si fue enviado
-            if 'dimensiones' in data: material.dimensiones = data['dimensiones'] # Actualiza dimensiones si fue enviado
-            if 'unidad_medida' in data: material.unidad_medida = data['unidad_medida'] # Actualiza unidad de medida si fue enviada
-            if 'categoria' in data: # Si se cambia la categoría, valida que exista
-                try:
-                    categoria_instancia = CategoriaMaterial.objects.get(nombre__iexact=data['categoria']) # Busca categoría por nombre
-                    material.categoria = categoria_instancia # Asigna la nueva categoría
-                except CategoriaMaterial.DoesNotExist: # Error si la categoría indicada no existe
-                    return JsonResponse({'estado': 'error', 'mensaje': f'La categoría "{data["categoria"]}" no existe.'}, status=400)
-                    
-            material.save() # Guarda los cambios en la BD
-            return JsonResponse({'estado': 'exito', 'mensaje': 'Material actualizado correctamente.'}) # Confirma actualización
-            
-        except Material.DoesNotExist: # Error 404 si el ID no existe
-            return JsonResponse({'estado': 'error', 'mensaje': 'El material con ese ID no existe.'}, status=404)
-        except Exception as e: # Otros errores inesperados
-            return JsonResponse({'estado': 'error', 'mensaje': f'Error del servidor: {str(e)}'}, status=500)
-            
-    return JsonResponse({'estado': 'error', 'mensaje': 'Método no permitido. Solo POST.'}, status=405) # Solo permite POST
+        material.save(update_fields=campos_modificados) # Guarda únicamente los campos modificados en la BD
+        return JsonResponse({
+            'estado': 'exito',
+            'mensaje': 'Material actualizado correctamente.',
+            'campos_modificados': campos_modificados,
+            'material': {
+                'id': material.id,
+                'nombre': material.nombre,
+                'coste': float(material.coste),
+                'dimensiones': material.dimensiones,
+                'unidad_medida': material.unidad_medida,
+                'categoria': material.categoria.nombre if material.categoria else None
+            }
+        })
+        
+    except Material.DoesNotExist: # Error 404 si el ID no existe
+        return JsonResponse({'estado': 'error', 'mensaje': 'El material con ese ID no existe.'}, status=404)
+    except Exception as e: # Otros errores inesperados
+        return JsonResponse({'estado': 'error', 'mensaje': f'Error del servidor: {str(e)}'}, status=500)
 
 
 @staff_member_required # Restringe la sincronización únicamente a usuarios staff/admin
-def sincronizar_api_externa(request): # Importa y sanitiza materiales nuevos desde una API externa configurada en settings
+def sincronizar_api_externa(request): # Importa y actualiza materiales desde la API externa configurada en settings
     url_api = settings.GLOBALBUILD_API_URL # Obtiene la URL de la API externa desde la configuración
     
     try:
@@ -891,7 +935,8 @@ def sincronizar_api_externa(request): # Importa y sanitiza materiales nuevos des
         if not isinstance(datos_externos, list): # Valida la estructura raíz esperada
             return JsonResponse({'status': 'error', 'mensaje': 'Formato de API inválido: se esperaba una lista.'}, status=400)
             
-        materiales_nuevos = 0 # Contador de registros efectivamente insertados
+        materiales_nuevos = 0 # Contador de registros insertados
+        materiales_actualizados = 0 # Contador de registros actualizados
         
         for item in datos_externos: # Recorre cada material entregado por la API
             # 2. MEJORA 4 (Sanitización y validación defensiva)
@@ -923,10 +968,10 @@ def sincronizar_api_externa(request): # Importa y sanitiza materiales nuevos des
             uni_raw = item.get('unit') # Extrae unidad de medida opcional
             unidad_limpia = str(uni_raw).strip()[:50] if uni_raw else 'Unidad' # Usa 'Unidad' por defecto y limita a 50 chars
             
-            # 3. Inserción segura en la Base de Datos
+            # 3. Inserción o actualización segura en la Base de Datos
             categoria_obj, _ = CategoriaMaterial.objects.get_or_create(nombre=nombre_categoria) # Obtiene o crea la categoría en BD
             
-            obj, creado = Material.objects.get_or_create( # Inserta el material solo si no existe uno con el mismo nombre
+            obj, creado = Material.objects.update_or_create( # Crea el material si no existe o actualiza coste/campos si ya existe
                 nombre=nombre_limpio, 
                 defaults={
                     'coste': precio_limpio,
@@ -936,12 +981,14 @@ def sincronizar_api_externa(request): # Importa y sanitiza materiales nuevos des
                 }
             )
             
-            if creado: # Incrementa contador solo si el registro fue nuevo
+            if creado: # Incrementa el contador correspondiente
                 materiales_nuevos += 1
+            else:
+                materiales_actualizados += 1
                 
-        return JsonResponse({ # Reporta éxito y total de nuevos materiales importados
+        return JsonResponse({ # Reporta éxito y totales de nuevos y actualizados
             'status': 'success', 
-            'mensaje': f'Sincronización exitosa. Se agregaron {materiales_nuevos} materiales nuevos a la DB.'
+            'mensaje': f'Sincronización exitosa. Nuevos: {materiales_nuevos}, Actualizados: {materiales_actualizados}.'
         })
         
     except urllib.error.URLError as e: # Maneja timeouts o fallos de conectividad externa
